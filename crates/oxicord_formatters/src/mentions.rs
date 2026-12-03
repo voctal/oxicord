@@ -21,6 +21,13 @@ pub fn role_mention(role_id: u64) -> String {
     format!("<@&{role_id}>")
 }
 
+/// Formats a game mention `<@$game_id>`.
+///
+/// See the [Discord Message Formatting](https://docs.discord.com/developers/reference#message-formatting) docs.
+pub fn game_mention(game_id: u64) -> String {
+    format!("<@${game_id}>")
+}
+
 /// Formats a slash command mention `</name:id>`.
 ///
 /// Use [`slash_subcommand_mention`] for subcommands mentions.
@@ -65,13 +72,6 @@ pub fn format_emoji(name: &str, id: u64, animated: bool) -> String {
     } else {
         format!("<:{name}:{id}>")
     }
-}
-
-/// Formats a game mention `<@$game_id>`.
-///
-/// Undocumented by Discord as of writing.
-pub fn game_mention(game_id: u64) -> String {
-    format!("<@${game_id}>")
 }
 
 #[cfg(test)]
