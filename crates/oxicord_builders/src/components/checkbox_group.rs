@@ -1,3 +1,5 @@
+use std::ops::RangeBounds;
+
 use oxicord_api_types::v10::components::{
     ApiCheckboxGroupComponent, ApiCheckboxGroupOption, ComponentType,
 };
@@ -103,8 +105,21 @@ impl CheckboxGroupBuilder {
     }
 
     /// Adds a single option to the group.
-    pub fn add_option(mut self, option: ApiCheckboxGroupOption) -> Self {
+    pub fn add_options(mut self, option: ApiCheckboxGroupOption) -> Self {
         self.options.push(option);
+        self
+    }
+
+    /// Removes, replaces, or inserts default values in range, like Vec::splice.
+    pub fn splice_options<R>(
+        mut self,
+        range: R,
+        replace_with: impl IntoIterator<Item = ApiCheckboxGroupOption>,
+    ) -> Self
+    where
+        R: RangeBounds<usize>,
+    {
+        self.options.splice(range, replace_with);
         self
     }
 
