@@ -24,7 +24,7 @@ pub fn guild_guide_link() -> &'static str {
 /// Returns the guild linked-roles tab `<id:linked-roles>`.
 ///
 /// See the [Discord Message Formatting](https://docs.discord.com/developers/reference#message-formatting) docs.
-pub fn giuld_linked_roles_link() -> &'static str {
+pub fn guild_linked_roles_link() -> &'static str {
     "<id:linked-roles>"
 }
 
