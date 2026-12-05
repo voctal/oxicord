@@ -12,7 +12,9 @@ pub(super) fn expand(attr: TokenStream, item: TokenStream) -> TokenStream {
         .variants
         .iter()
         .map(|v| {
+            let attrs = &v.attrs;
             let ident = &v.ident;
+
             let disc = match &v.discriminant {
                 Some((
                     _,
@@ -23,19 +25,24 @@ pub(super) fn expand(attr: TokenStream, item: TokenStream) -> TokenStream {
                 )) => i.clone(),
                 _ => panic!("every discord_enum variant needs an explicit `= N` discriminant"),
             };
-            (ident, disc)
+
+            (attrs, ident, disc)
         })
         .collect();
 
-    let idents: Vec<_> = variants.iter().map(|(i, _)| i).collect();
-    let discs: Vec<&syn::LitInt> = variants.iter().map(|(_, d)| d).collect();
+    let attrs: Vec<_> = variants.iter().map(|(attrs, _, _)| attrs).collect();
+    let idents: Vec<_> = variants.iter().map(|(_, ident, _)| ident).collect();
+    let discs: Vec<_> = variants.iter().map(|(_, _, disc)| disc).collect();
 
     quote! {
         #(#extra_attrs)*
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         #[non_exhaustive]
         pub enum #name {
-            #(#idents,)*
+            #(
+                #(#attrs)*
+                #idents,
+            )*
             Unknown(#repr),
         }
 
