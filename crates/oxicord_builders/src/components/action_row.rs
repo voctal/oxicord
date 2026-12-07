@@ -32,12 +32,12 @@ impl ActionRowBuilder {
         self
     }
 
-    pub fn add_string_select<F>(mut self, f: F) -> Self
+    pub fn add_string_select<F>(mut self, custom_id: String, f: F) -> Self
     where
         F: FnOnce(StringSelectBuilder) -> StringSelectBuilder,
     {
         self.components.push(ApiComponent::StringSelect(
-            f(StringSelectBuilder::new()).build(),
+            f(StringSelectBuilder::new(custom_id)).build(),
         ));
         self
     }
