@@ -1,4 +1,11 @@
+// TODO: add missing components.
+
 use oxicord_api_types::v10::components::{ApiComponent, ApiLabelComponent, ComponentType};
+
+use crate::{
+    CheckboxBuilder, CheckboxGroupBuilder, FileUploadBuilder, MentionableSelectBuilder,
+    RadioGroupBuilder, StringSelectBuilder, TextInputBuilder,
+};
 
 /// Builder for labels.
 #[derive(Debug)]
@@ -37,9 +44,80 @@ impl LabelBuilder {
         self
     }
 
-    /// Sets the `component`.
-    pub fn component(mut self, component: impl Into<Box<ApiComponent>>) -> Self {
-        self.component = component.into();
+    /// Sets a checkbox component to this label.
+    pub fn checkbox<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
+    where
+        F: FnOnce(CheckboxBuilder) -> CheckboxBuilder,
+    {
+        self.component = Box::new(ApiComponent::Checkbox(
+            f(CheckboxBuilder::new(custom_id)).build(),
+        ));
+        self
+    }
+
+    /// Sets a checkbox group component to this label.
+    pub fn checkbox_group<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
+    where
+        F: FnOnce(CheckboxGroupBuilder) -> CheckboxGroupBuilder,
+    {
+        self.component = Box::new(ApiComponent::CheckboxGroup(
+            f(CheckboxGroupBuilder::new(custom_id)).build(),
+        ));
+        self
+    }
+
+    /// Sets a file upload component to this label.
+    pub fn file_upload<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
+    where
+        F: FnOnce(FileUploadBuilder) -> FileUploadBuilder,
+    {
+        self.component = Box::new(ApiComponent::FileUpload(
+            f(FileUploadBuilder::new(custom_id)).build(),
+        ));
+        self
+    }
+
+    /// Sets a mentionable select component to this label.
+    pub fn mentionable_select<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
+    where
+        F: FnOnce(MentionableSelectBuilder) -> MentionableSelectBuilder,
+    {
+        self.component = Box::new(ApiComponent::MentionableSelect(
+            f(MentionableSelectBuilder::new(custom_id)).build(),
+        ));
+        self
+    }
+
+    // Sets a radio group component to this label.
+    pub fn radio_group<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
+    where
+        F: FnOnce(RadioGroupBuilder) -> RadioGroupBuilder,
+    {
+        self.component = Box::new(ApiComponent::RadioGroup(
+            f(RadioGroupBuilder::new(custom_id)).build(),
+        ));
+        self
+    }
+
+    // Sets a string select component to this label.
+    pub fn string_select<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
+    where
+        F: FnOnce(StringSelectBuilder) -> StringSelectBuilder,
+    {
+        self.component = Box::new(ApiComponent::StringSelect(
+            f(StringSelectBuilder::new(custom_id)).build(),
+        ));
+        self
+    }
+
+    // Sets a text input component to this label.
+    pub fn text_input<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
+    where
+        F: FnOnce(TextInputBuilder) -> TextInputBuilder,
+    {
+        self.component = Box::new(ApiComponent::TextInput(
+            f(TextInputBuilder::new(custom_id)).build(),
+        ));
         self
     }
 
