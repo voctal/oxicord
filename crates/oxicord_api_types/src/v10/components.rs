@@ -56,6 +56,8 @@ pub enum ApiComponent {
     ActionRow(ApiActionRowComponent),
     Button(ApiButtonComponent),
     StringSelect(ApiStringSelectComponent),
+    TextInput(ApiTextInputComponent),
+    MentionableSelect(ApiMentionableSelectComponent),
     TextDisplay(ApiTextDisplayComponent),
     Thumbnail(ApiThumbnailComponent),
     MediaGallery(ApiMediaGalleryComponent),
@@ -286,7 +288,7 @@ pub enum SeparatorSpacingSize {
     Large = 2,
 }
 
-/// <https://discord.com/developers/docs/components/reference#container
+/// <https://discord.com/developers/docs/components/reference#container>
 #[discord_type]
 pub struct ApiContainerComponent {
     #[serde(rename = "type")]

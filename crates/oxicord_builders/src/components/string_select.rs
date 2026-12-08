@@ -17,10 +17,10 @@ pub struct StringSelectBuilder {
 }
 
 impl StringSelectBuilder {
-    pub const fn new() -> Self {
+    pub fn new(custom_id: impl Into<String>) -> Self {
         Self {
             id: None,
-            custom_id: String::new(),
+            custom_id: custom_id.into(),
             options: Vec::new(),
             placeholder: None,
             min_values: None,
@@ -91,7 +91,7 @@ impl StringSelectBuilder {
 
 impl Default for StringSelectBuilder {
     fn default() -> Self {
-        Self::new()
+        Self::new(String::new())
     }
 }
 
