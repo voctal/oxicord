@@ -8,3 +8,6 @@ pub const GATEWAY_URL: &str = "wss://gateway.discord.gg";
 ///
 /// See: <https://docs.discord.com/developers/events/gateway#sending-events>
 pub const MAX_PAYLOAD_SIZE: usize = 4096;
+
+/// Library name, shared with Discord.
+pub(crate) const LIBRARY_NAME: &'static str = "oxicord";
