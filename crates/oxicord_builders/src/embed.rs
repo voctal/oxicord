@@ -162,22 +162,35 @@ impl EmbedBuilder {
     }
 
     /// Adds a field.
-    pub fn field(mut self, name: String, value: String, inline: Option<bool>) -> Self {
-        let mut fields = self.fields.unwrap_or_else(|| vec![]);
+    pub fn field(mut self, field: impl Into<ApiEmbedField>) -> Self {
+        self.fields.get_or_insert_with(Vec::new).push(field.into());
+        self
+    }
 
-        fields.push(ApiEmbedField {
-            name,
-            value,
-            inline,
-        });
-
-        self.fields = Some(fields);
+    /// Adds a field from its individual properties.
+    pub fn field_from_parts(
+        mut self,
+        name: String,
+        value: String,
+        inline: Option<bool>,
+    ) -> Self {
+        self.fields
+            .get_or_insert_with(Vec::new)
+            .push(ApiEmbedField {
+                name,
+                value,
+                inline,
+            });
         self
     }
 
     /// Sets the fields.
-    pub fn fields(mut self, fields: Vec<ApiEmbedField>) -> Self {
-        self.fields = Some(fields);
+    pub fn fields<I, F>(mut self, fields: I) -> Self
+    where
+        I: IntoIterator<Item = F>,
+        F: Into<ApiEmbedField>,
+    {
+        self.fields = Some(fields.into_iter().map(Into::into).collect());
         self
     }
 
@@ -188,20 +201,15 @@ impl EmbedBuilder {
     }
 
     /// Replaces the specified range with the new fields.
-    pub fn splice_fields<R: RangeBounds<usize>>(
-        mut self,
-        range: R,
-        replace_with: impl IntoIterator<Item = ApiEmbedField>,
-    ) -> Self {
-        let mut fields = self.fields.unwrap_or_else(|| vec![]);
-
-        fields.splice(range, replace_with);
-        self.fields = if fields.is_empty() {
-            None
-        } else {
-            Some(fields)
-        };
-
+    pub fn splice_fields<R, I, F>(mut self, range: R, replace_with: I) -> Self
+    where
+        R: RangeBounds<usize>,
+        I: IntoIterator<Item = F>,
+        F: Into<ApiEmbedField>,
+    {
+        self.fields
+            .get_or_insert_with(Vec::new)
+            .splice(range, replace_with.into_iter().map(Into::into));
         self
     }
 
