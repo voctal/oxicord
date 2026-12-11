@@ -9,4 +9,153 @@
 
 ## About
 
-Gateway implementation.
+Library to connect to the Discord gateway.
+Uses [tokio-tungstenite](https://crates.io/crates/tokio-tungstenite) for the websocket.
+
+Most types (opcodes, intents, close codes, commands...) are in `oxicord_api_types`.
+
+### Connect and process gateway events
+
+This example fetches Discord recommended shard configuration, starts the gateway, and prints dispatch event names.
+
+```rust
+let token = std::env::var("TOKEN").expect("the TOKEN environment variable is not set");
+
+// Fetch the bot info & recommended number of shards
+let rest = RestBuilder::default().token(token.clone()).build();
+let bot_info: ApiGatewayBotInfo = rest
+    .get("/gateway/bot")
+    .await
+    .expect("failed to fetch bot info");
+
+// Create the gateway
+let intents = GatewayIntents::Guilds | GatewayIntents::GuildMessages;
+let mut gateway = GatewayBuilder::new(token, intents)
+    .bot_info(&bot_info)
+    .build()
+    .expect("failed to build gateway");
+
+while let Some((shard_id, event)) = gateway.next().await {
+    match event {
+        Ok(GatewayEvent::Dispatch(dispatch)) => println!("[{shard_id}] {}", dispatch.name()),
+        Ok(_) => {}
+        Err(error) => {
+            eprintln!("[{shard_id}] {error}");
+
+            if error.is_fatal() {
+                break;
+            }
+        }
+    }
+}
+```
+
+See the `examples` folder for runnable examples.
+
+### Get shard latency
+
+Latency is `None` until the shard has completed a heartbeat.
+
+```rust
+let mut gateway = GatewayBuilder::new(token, intents).build()?;
+
+for shard in gateway.shards() {
+    println!("Latency of shard {}: {:?}", shard.id(), shard.latency());
+}
+```
+
+### Send commands
+
+You can use a shard sender to send gateway commands. This example requests all members of a guild. You need the `GuildMembers` intent.
+Discord returns the members in `GUILD_MEMBERS_CHUNK` dispatches.
+
+```rust
+use oxicord_api_types::v10::gateway::GatewayRequestGuildMembers;
+use oxicord_snowflake::GuildId;
+
+// ...
+
+let guild_id = GuildId::new(123456789012345678);
+let request = GatewayRequestGuildMembers::all(guild_id);
+
+gateway
+    .shard_for_guild(guild_id)
+    .expect("the gateway does not run the shard for this guild")
+    .sender()
+    .send(&request)
+    .await?;
+```
+
+## Gateway
+
+A `Gateway` (cluster) runs one or more shards and merges their events into a single stream. To distribute a bot across
+processes or machines, assign each process a disjoint range of shard IDs.
+
+Use the same total shard count on every process, and assign each shard to exactly one process:
+
+```rust
+// Server 1
+GatewayBuilder::new(token, intents)
+    .shards(0..8, 16)
+    .build()?;
+
+// Server 2
+GatewayBuilder::new(token, intents)
+    .shards(8..16, 16)
+    .build()?;
+```
+
+For a multi-process bot:
+
+- Use a shared `IdentifyQueue` (for example, using Redis) to share Discord identify limits across processes.
+
+- Use a shared `SessionStore` if a shard may need to resume on another process.
+
+## Features
+
+- [x] Heartbeats, zombie connection detection, latency
+- [x] Reconnecting with backoff, resuming sessions
+- [x] Sharding, over many tasks or many processes
+- [x] Identify queue
+- [x] Session store
+- [x] Commands rate limit (120 per minute, per connection)
+- [x] Transport compression (zstd by default, zlib optional)
+- [x] Event filter
+- [x] Graceful shutdown
+- [ ] Payload compression (Identify.compress)
+- [ ] SIMD JSON parsing
+
+## Crate Features
+
+The default features are `simd` and `zstd`.
+
+- `zstd` enables zstd-stream transport compression. It is selected by default, and takes priority when `zlib` is also enabled.
+- `zlib` enables zlib-stream transport compression and can be used without the default `zstd` feature.
+- `simd` enables SIMD parsing (Not done yet)
+
+## How does it work
+
+We recommend you to read <https://docs.discord.com/developers/events/gateway>.
+
+A `Shard` is one WebSocket connection.
+`Gateway` runs each shard in its own Tokio task and merges their events into one stream.
+
+Dispatch payloads stay as raw JSON in `Dispatch`. Decode them only if you need them. Events excluded
+by `EventFilter` are dropped before their payload is copied.
+
+### Multi-process bot
+
+We provide in-memory implementations of `IdentifyQueue` and `SessionStore`, however for a multi-process bot, write your own implementations using something like Redis.
+
+- `IdentifyQueue` handles Discord identify limits: <https://docs.discord.com/developers/events/gateway#identifying>
+- `SessionStore` keeps the session ID, resume URL and sequence number needed to resume a shard after reconnecting.
+
+### Commands and rate limits
+
+`ShardSender` queues commands until the shard has an active session. Discord's command limit is 120 per minute per
+connection, and starts over when that connection reconnects.
+
+### Event handling
+
+If the event buffer fills, a shard pauses reading from its WebSocket and stops heartbeating until the consumer catches
+up. So keep event handling quick, or move slower work to another task.

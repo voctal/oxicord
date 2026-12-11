@@ -8,8 +8,41 @@ repository.workspace = true
 description.workspace = true
 edition.workspace = true
 
+[features]
+default = ["simd", "zstd"]
+simd = ["dep:simd-json"]
+zlib = ["dep:flate2"]
+zstd = ["dep:zstd"]
+
 [dependencies]
-serde.workspace = true
+oxicord_api_types.workspace = true
+oxicord_snowflake.workspace = true
+
+fastrand = "2.5.0"
+flate2 = { version = "1.1.11", optional = true, default-features = false, features = [
+    "zlib-rs",
+] }
+futures-util = { version = "0.3.34", default-features = false, features = [
+    "sink",
+    "std",
+] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["raw_value"] }
+simd-json = { workspace = true, optional = true }
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }
+tokio-tungstenite = { version = "0.30.0", features = [
+    "rustls-tls-native-roots",
+] }
+tracing.workspace = true
+url.workspace = true
+zstd = { version = "0.14.4", optional = true }
+rustls = { version = "0.23", default-features = false, features = [
+    "aws_lc_rs",
+] }
 
 [dev-dependencies]
-serde_json.workspace = true
+dotenvy.workspace = true
+tokio = { workspace = true, features = ["full", "test-util"] }
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+oxicord_rest.workspace = true
