@@ -277,9 +277,9 @@ pub struct ApiSeparatorComponent {
     pub component_type: ComponentType,
     pub id: Option<i32>,
     /// Whether extra vertical padding should be added.
-    pub divider: bool,
+    pub divider: Option<bool>,
     /// Spacing size around the separator.
-    pub spacing: SeparatorSpacingSize,
+    pub spacing: Option<SeparatorSpacingSize>,
 }
 
 #[discord_enum(u8)]
