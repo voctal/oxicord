@@ -3,12 +3,14 @@ use oxicord_api_types::v10::components::{ApiComponent, ApiContainerComponent, Co
 use crate::{ActionRowBuilder, SeparatorBuilder, TextDisplayBuilder};
 
 /// Builder for containers.
+///
+/// See <https://docs.discord.com/developers/components/reference#container>
 #[derive(Debug)]
 pub struct ContainerBuilder {
     id: Option<i32>,
     components: Vec<ApiComponent>,
     accent_color: Option<u32>,
-    spoiler: bool,
+    spoiler: Option<bool>,
 }
 
 impl ContainerBuilder {
@@ -17,7 +19,7 @@ impl ContainerBuilder {
             id: None,
             components: Vec::new(),
             accent_color: None,
-            spoiler: false,
+            spoiler: None,
         }
     }
 
@@ -27,12 +29,12 @@ impl ContainerBuilder {
         self
     }
 
-    pub fn add_text_display<F>(mut self, f: F) -> Self
+    pub fn add_text_display<F>(mut self, content: impl Into<String>, f: F) -> Self
     where
         F: FnOnce(TextDisplayBuilder) -> TextDisplayBuilder,
     {
         self.components.push(ApiComponent::TextDisplay(
-            f(TextDisplayBuilder::new()).build(),
+            f(TextDisplayBuilder::new(content)).build(),
         ));
         self
     }
@@ -63,7 +65,7 @@ impl ContainerBuilder {
 
     /// Sets the `spoiler`.
     pub fn spoiler(mut self, spoiler: bool) -> Self {
-        self.spoiler = spoiler;
+        self.spoiler = Some(spoiler);
         self
     }
 
@@ -78,7 +80,7 @@ impl ContainerBuilder {
                 Some(self.accent_color) // Some(Some(_))
             },
             components: self.components,
-            spoiler: Some(self.spoiler),
+            spoiler: self.spoiler,
         }
     }
 }

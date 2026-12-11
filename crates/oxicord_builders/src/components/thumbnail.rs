@@ -3,6 +3,8 @@ use oxicord_api_types::v10::components::{
 };
 
 /// Builder for thumbnails.
+///
+/// See <https://discord.com/developers/docs/components/reference#thumbnail>
 #[derive(Debug)]
 pub struct ThumbnailBuilder {
     id: Option<i32>,
@@ -22,8 +24,14 @@ impl ThumbnailBuilder {
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
@@ -39,9 +47,21 @@ impl ThumbnailBuilder {
         self
     }
 
+    /// Removes the `description` field.
+    pub fn clear_description(mut self) -> Self {
+        self.description = None;
+        self
+    }
+
     /// Sets the `spoiler` property.
     pub fn spoiler(mut self, spoiler: bool) -> Self {
         self.spoiler = Some(spoiler);
+        self
+    }
+
+    /// Removes the `spoiler` field.
+    pub fn clear_spoiler(mut self) -> Self {
+        self.spoiler = None;
         self
     }
 

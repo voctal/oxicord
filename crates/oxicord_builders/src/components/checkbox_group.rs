@@ -5,6 +5,8 @@ use oxicord_api_types::v10::components::{
 };
 
 /// Builder for checkbox group options.
+///
+/// See <https://docs.discord.com/developers/components/reference#checkbox-group-option-structure>
 #[derive(Debug)]
 pub struct CheckboxGroupOptionBuilder {
     value: String,
@@ -41,9 +43,21 @@ impl CheckboxGroupOptionBuilder {
         self
     }
 
+    /// Removes the `description` field.
+    pub fn clear_description(mut self) -> Self {
+        self.description = None;
+        self
+    }
+
     /// Sets the `default` property.
     pub fn default(mut self, default: bool) -> Self {
         self.default = Some(default);
+        self
+    }
+
+    /// Removes the `default` field.
+    pub fn clear_default(mut self) -> Self {
+        self.default = None;
         self
     }
 
@@ -57,13 +71,9 @@ impl CheckboxGroupOptionBuilder {
     }
 }
 
-impl Default for CheckboxGroupOptionBuilder {
-    fn default() -> Self {
-        Self::new(String::new(), String::new())
-    }
-}
-
 /// Builder for checkbox groups.
+///
+/// See <https://docs.discord.com/developers/components/reference#checkbox-group>
 #[derive(Debug)]
 pub struct CheckboxGroupBuilder {
     id: Option<i32>,
@@ -87,8 +97,14 @@ impl CheckboxGroupBuilder {
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
@@ -105,12 +121,12 @@ impl CheckboxGroupBuilder {
     }
 
     /// Adds a single option to the group.
-    pub fn add_options(mut self, option: ApiCheckboxGroupOption) -> Self {
+    pub fn option(mut self, option: ApiCheckboxGroupOption) -> Self {
         self.options.push(option);
         self
     }
 
-    /// Removes, replaces, or inserts default values in range, like Vec::splice.
+    /// Replaces, removes, or inserts options in the specified range, like Vec::splice.
     pub fn splice_options<R>(
         mut self,
         range: R,
@@ -129,15 +145,33 @@ impl CheckboxGroupBuilder {
         self
     }
 
+    /// Removes the `min_values` field.
+    pub fn clear_min_values(mut self) -> Self {
+        self.min_values = None;
+        self
+    }
+
     /// Sets the `max_values` property.
     pub fn max_values(mut self, max_values: u8) -> Self {
         self.max_values = Some(max_values);
         self
     }
 
+    /// Removes the `max_values` field.
+    pub fn clear_max_values(mut self) -> Self {
+        self.max_values = None;
+        self
+    }
+
     /// Sets whether a selection within the group is required.
     pub fn required(mut self, required: bool) -> Self {
         self.required = Some(required);
+        self
+    }
+
+    /// Removes the `required` field.
+    pub fn clear_required(mut self) -> Self {
+        self.required = None;
         self
     }
 
@@ -151,11 +185,5 @@ impl CheckboxGroupBuilder {
             max_values: self.max_values,
             required: self.required,
         }
-    }
-}
-
-impl Default for CheckboxGroupBuilder {
-    fn default() -> Self {
-        Self::new(String::new())
     }
 }

@@ -1,6 +1,8 @@
 use oxicord_api_types::v10::components::{ApiFileComponent, ApiUnfurledMediaItem, ComponentType};
 
 /// Builder for files.
+///
+/// See <https://docs.discord.com/developers/components/reference#file>
 #[derive(Debug)]
 pub struct FileBuilder {
     id: Option<i32>,
@@ -18,8 +20,14 @@ impl FileBuilder {
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
@@ -32,6 +40,12 @@ impl FileBuilder {
     /// Sets the `spoiler`.
     pub fn spoiler(mut self, spoiler: bool) -> Self {
         self.spoiler = Some(spoiler);
+        self
+    }
+
+    /// Removes the `spoiler` field.
+    pub fn clear_spoiler(mut self) -> Self {
+        self.spoiler = None;
         self
     }
 

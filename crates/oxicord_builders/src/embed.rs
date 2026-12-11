@@ -6,6 +6,8 @@ use oxicord_api_types::v10::embeds::{
 };
 
 /// Builder for embeds.
+///
+/// See <https://docs.discord.com/developers/resources/message#embed-object>
 #[derive(Debug)]
 pub struct EmbedBuilder {
     title: Option<String>,
@@ -42,7 +44,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the `title`.
+    /// Removes the `title` field.
     pub fn clear_title(mut self) -> Self {
         self.title = None;
         self
@@ -54,7 +56,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the `description`.
+    /// Removes the `description` field.
     pub fn clear_description(mut self) -> Self {
         self.description = None;
         self
@@ -66,7 +68,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the `url`.
+    /// Removes the `url` field.
     pub fn clear_url(mut self) -> Self {
         self.url = None;
         self
@@ -84,7 +86,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the `timestamp`.
+    /// Removes the `timestamp` field.
     pub fn clear_timestamp(mut self) -> Self {
         self.timestamp = None;
         self
@@ -96,7 +98,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the `color`.
+    /// Removes the `color` field.
     pub fn clear_color(mut self) -> Self {
         self.color = None;
         self
@@ -108,7 +110,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the image.
+    /// Removes the image field.
     pub fn clear_image(mut self) -> Self {
         self.image_url = None;
         self
@@ -120,7 +122,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the thumbnail.
+    /// Removes the thumbnail field.
     pub fn clear_thumbnail(mut self) -> Self {
         self.thumbnail_url = None;
         self
@@ -137,7 +139,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the author.
+    /// Removes the author field.
     pub fn clear_author(mut self) -> Self {
         self.author = None;
         self
@@ -153,7 +155,7 @@ impl EmbedBuilder {
         self
     }
 
-    /// Removes the footer.
+    /// Removes the footer field.
     pub fn clear_footer(mut self) -> Self {
         self.footer = None;
         self
@@ -189,11 +191,11 @@ impl EmbedBuilder {
     pub fn splice_fields<R: RangeBounds<usize>>(
         mut self,
         range: R,
-        new_fields: Vec<ApiEmbedField>,
+        replace_with: impl IntoIterator<Item = ApiEmbedField>,
     ) -> Self {
         let mut fields = self.fields.unwrap_or_else(|| vec![]);
 
-        fields.splice(range, new_fields);
+        fields.splice(range, replace_with);
         self.fields = if fields.is_empty() {
             None
         } else {

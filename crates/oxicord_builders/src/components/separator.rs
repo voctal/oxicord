@@ -2,7 +2,9 @@ use oxicord_api_types::v10::components::{
     ApiSeparatorComponent, ComponentType, SeparatorSpacingSize,
 };
 
-/// Builder for action rows.
+/// Builder for separators.
+///
+/// See <https://discord.com/developers/docs/components/reference#separator>
 #[derive(Debug)]
 pub struct SeparatorBuilder {
     id: Option<i32>,
@@ -20,8 +22,14 @@ impl SeparatorBuilder {
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
@@ -31,9 +39,21 @@ impl SeparatorBuilder {
         self
     }
 
+    /// Removes the `divider` field.
+    pub fn clear_divider(mut self) -> Self {
+        self.divider = None;
+        self
+    }
+
     /// Sets the `spacing`.
     pub fn spacing(mut self, spacing: SeparatorSpacingSize) -> Self {
         self.spacing = Some(spacing);
+        self
+    }
+
+    /// Removes the `spacing` field.
+    pub fn clear_spacing(mut self) -> Self {
+        self.spacing = None;
         self
     }
 
@@ -42,15 +62,8 @@ impl SeparatorBuilder {
         ApiSeparatorComponent {
             component_type: ComponentType::Separator,
             id: self.id,
-            // TODO: the component should take Option for both
-            divider: self.divider.unwrap_or(false),
-            spacing: self.spacing.unwrap_or(SeparatorSpacingSize::Small),
+            divider: self.divider,
+            spacing: self.spacing,
         }
-    }
-}
-
-impl Default for SeparatorBuilder {
-    fn default() -> Self {
-        Self::new()
     }
 }
