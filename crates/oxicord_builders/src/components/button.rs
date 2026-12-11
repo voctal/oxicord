@@ -5,6 +5,10 @@ use oxicord_api_types::v10::{
 use oxicord_snowflake::{EmojiId, SkuId};
 
 /// Builder for buttons.
+///
+/// See <https://docs.discord.com/developers/components/reference#button>
+///
+/// See design guidelines: <https://docs.discord.com/developers/components/reference#button-design-guidelines>
 #[derive(Debug)]
 pub struct ButtonBuilder {
     id: Option<i32>,
@@ -14,11 +18,11 @@ pub struct ButtonBuilder {
     custom_id: Option<String>,
     sku_id: Option<SkuId>,
     url: Option<String>,
-    disabled: bool,
+    disabled: Option<bool>,
 }
 
 impl ButtonBuilder {
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             id: None,
             style: ButtonStyle::Primary,
@@ -27,13 +31,19 @@ impl ButtonBuilder {
             custom_id: None,
             sku_id: None,
             url: None,
-            disabled: false,
+            disabled: None,
         }
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
@@ -87,13 +97,25 @@ impl ButtonBuilder {
         self
     }
 
+    /// Removes the `label` field.
+    pub fn clear_label(mut self) -> Self {
+        self.label = None;
+        self
+    }
+
     /// Sets the `emoji`.
     ///
     /// Helpers:
     /// - [`Self::unicode_emoji`]
     /// - [`Self::custom_emoji`]
-    pub fn emoji(mut self, emoji: Option<ApiMessageComponentEmoji>) -> Self {
-        self.emoji = emoji;
+    pub fn emoji(mut self, emoji: ApiMessageComponentEmoji) -> Self {
+        self.emoji = Some(emoji);
+        self
+    }
+
+    /// Removes the `emoji` field.
+    pub fn clear_emoji(mut self) -> Self {
+        self.emoji = None;
         self
     }
 
@@ -123,9 +145,21 @@ impl ButtonBuilder {
         self
     }
 
+    /// Removes the `custom_id` field.
+    pub fn clear_custom_id(mut self) -> Self {
+        self.custom_id = None;
+        self
+    }
+
     /// Sets the `sku_id`. (only for premium buttons).
     pub fn sku_id(mut self, sku_id: impl Into<SkuId>) -> Self {
         self.sku_id = Some(sku_id.into());
+        self
+    }
+
+    /// Removes the `sku_id` field.
+    pub fn clear_sku_id(mut self) -> Self {
+        self.sku_id = None;
         self
     }
 
@@ -135,9 +169,21 @@ impl ButtonBuilder {
         self
     }
 
+    /// Removes the `url` field.
+    pub fn clear_url(mut self) -> Self {
+        self.url = None;
+        self
+    }
+
     /// Sets the `disabled` property.
     pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
+        self.disabled = Some(disabled);
+        self
+    }
+
+    /// Removes the `disabled` field.
+    pub fn clear_disabled(mut self) -> Self {
+        self.disabled = None;
         self
     }
 
@@ -154,11 +200,5 @@ impl ButtonBuilder {
             url: self.url,
             disabled: self.disabled,
         }
-    }
-}
-
-impl Default for ButtonBuilder {
-    fn default() -> Self {
-        Self::new()
     }
 }

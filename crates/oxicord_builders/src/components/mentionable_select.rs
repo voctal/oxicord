@@ -1,10 +1,13 @@
 use std::ops::RangeBounds;
 
 use oxicord_api_types::v10::components::{
-    ApiMentionableSelectComponent, ApiSelectDefaultValue, ComponentType,
+    ApiMentionableSelectComponent, ApiSelectDefaultValue, ComponentType, SelectDefaultValueType,
 };
+use oxicord_snowflake::{ChannelId, RoleId, UserId};
 
 /// Builder for mentionable selects.
+///
+/// See <https://docs.discord.com/developers/components/reference#mentionable-select>
 #[derive(Debug)]
 pub struct MentionableSelectBuilder {
     id: Option<i32>,
@@ -32,8 +35,14 @@ impl MentionableSelectBuilder {
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
@@ -49,24 +58,70 @@ impl MentionableSelectBuilder {
         self
     }
 
-    /// Adds a single default value.
-    pub fn add_default_value(mut self, value: ApiSelectDefaultValue) -> Self {
-        self.default_values.get_or_insert_with(Vec::new).push(value);
+    /// Removes the `placeholder` field.
+    pub fn clear_placeholder(mut self) -> Self {
+        self.placeholder = None;
         self
     }
 
-    /// Removes, replaces, or inserts default values in range, like Vec::splice.
-    pub fn splice_default_values<R>(
-        mut self,
-        range: R,
-        replace_with: impl IntoIterator<Item = ApiSelectDefaultValue>,
-    ) -> Self
+    /// Adds a single default value.
+    pub fn default_value(mut self, value: impl Into<ApiSelectDefaultValue>) -> Self {
+        self.default_values
+            .get_or_insert_with(Vec::new)
+            .push(value.into());
+        self
+    }
+
+    /// Adds a user as a default value.
+    pub fn default_user(self, id: UserId) -> Self {
+        self.default_value(ApiSelectDefaultValue {
+            id: id.cast(),
+            id_type: SelectDefaultValueType::User,
+        })
+    }
+
+    /// Adds a role as a default value.
+    pub fn default_role(self, id: RoleId) -> Self {
+        self.default_value(ApiSelectDefaultValue {
+            id: id.cast(),
+            id_type: SelectDefaultValueType::Role,
+        })
+    }
+
+    /// Adds a role as a default value.
+    pub fn default_channel(self, id: ChannelId) -> Self {
+        self.default_value(ApiSelectDefaultValue {
+            id: id.cast(),
+            id_type: SelectDefaultValueType::Channel,
+        })
+    }
+
+    /// Sets the default values, replacing any previously set.
+    pub fn default_values<I, V>(mut self, values: I) -> Self
+    where
+        I: IntoIterator<Item = V>,
+        V: Into<ApiSelectDefaultValue>,
+    {
+        self.default_values = Some(values.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Removes all default values.
+    pub fn clear_default_values(mut self) -> Self {
+        self.default_values = None;
+        self
+    }
+
+    /// Replaces, removes, or inserts default values in the specified range, like Vec::splice.
+    pub fn splice_default_values<R, I, V>(mut self, range: R, replace_with: I) -> Self
     where
         R: RangeBounds<usize>,
+        I: IntoIterator<Item = V>,
+        V: Into<ApiSelectDefaultValue>,
     {
         self.default_values
             .get_or_insert_with(Vec::new)
-            .splice(range, replace_with);
+            .splice(range, replace_with.into_iter().map(Into::into));
         self
     }
 
@@ -76,9 +131,21 @@ impl MentionableSelectBuilder {
         self
     }
 
+    /// Removes the `min_values` field.
+    pub fn clear_min_values(mut self) -> Self {
+        self.min_values = None;
+        self
+    }
+
     /// Sets the `max_values`.
     pub fn max_values(mut self, max_values: u8) -> Self {
         self.max_values = Some(max_values);
+        self
+    }
+
+    /// Removes the `max_values` field.
+    pub fn clear_max_values(mut self) -> Self {
+        self.max_values = None;
         self
     }
 
@@ -88,9 +155,21 @@ impl MentionableSelectBuilder {
         self
     }
 
+    /// Removes the `required` field.
+    pub fn clear_required(mut self) -> Self {
+        self.required = None;
+        self
+    }
+
     /// Sets the `disabled`.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = Some(disabled);
+        self
+    }
+
+    /// Removes the `disabled` field.
+    pub fn clear_disabled(mut self) -> Self {
+        self.disabled = None;
         self
     }
 

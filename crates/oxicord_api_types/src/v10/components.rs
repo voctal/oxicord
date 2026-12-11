@@ -1,7 +1,7 @@
-use oxicord_macros::{discord_bitflags, discord_enum, discord_type};
+use oxicord_macros::{discord_bitflags, discord_enum, discord_str_enum, discord_type};
 use oxicord_snowflake::{AnyId, AttachmentId, SkuId};
 
-use crate::v10::emoji::ApiMessageComponentEmoji;
+use crate::v10::{channel::ChannelType, emoji::ApiMessageComponentEmoji};
 
 /// <https://discord.com/developers/docs/components/reference#component-object-component-types>
 #[discord_enum(u8)]
@@ -55,9 +55,12 @@ pub enum ComponentType {
 pub enum ApiComponent {
     ActionRow(ApiActionRowComponent),
     Button(ApiButtonComponent),
-    StringSelect(ApiStringSelectComponent),
-    TextInput(ApiTextInputComponent),
+    ChannelSelect(ApiChannelSelectComponent),
     MentionableSelect(ApiMentionableSelectComponent),
+    RoleSelect(ApiRoleSelectComponent),
+    StringSelect(ApiStringSelectComponent),
+    UserSelect(ApiUserSelectComponent),
+    TextInput(ApiTextInputComponent),
     TextDisplay(ApiTextDisplayComponent),
     Thumbnail(ApiThumbnailComponent),
     MediaGallery(ApiMediaGalleryComponent),
@@ -69,6 +72,7 @@ pub enum ApiComponent {
     RadioGroup(ApiRadioGroupComponent),
     CheckboxGroup(ApiCheckboxGroupComponent),
     Checkbox(ApiCheckboxComponent),
+    Section(ApiSectionComponent),
 }
 
 /// <https://discord.com/developers/docs/components/reference#action-row>
@@ -94,7 +98,7 @@ pub struct ApiButtonComponent {
     pub sku_id: Option<SkuId>,
     pub url: Option<String>,
     /// Whether the button is disabled.
-    pub disabled: bool,
+    pub disabled: Option<bool>,
 }
 
 /// Button styles.
@@ -117,6 +121,16 @@ pub enum ButtonStyle {
     Premium = 6,
 }
 
+/// <https://discord.com/developers/docs/components/reference#section>
+#[discord_type]
+pub struct ApiSectionComponent {
+    #[serde(rename = "type")]
+    pub component_type: ComponentType,
+    pub id: Option<i32>,
+    pub components: Vec<ApiComponent>,
+    pub accessory: Box<ApiComponent>,
+}
+
 /// <https://discord.com/developers/docs/components/reference#string-select>
 #[discord_type]
 pub struct ApiStringSelectComponent {
@@ -129,7 +143,9 @@ pub struct ApiStringSelectComponent {
     pub placeholder: Option<String>,
     pub min_values: Option<u8>,
     pub max_values: Option<u8>,
-    pub disabled: bool,
+    /// Whether this select is required when used in a modal.
+    pub required: Option<bool>,
+    pub disabled: Option<bool>,
 }
 
 /// <https://docs.discord.com/developers/components/reference#string-select-select-option-structure>
@@ -139,7 +155,7 @@ pub struct ApiStringSelectOption {
     pub value: String,
     pub description: Option<String>,
     pub emoji: Option<ApiMessageComponentEmoji>,
-    pub default: bool,
+    pub default: Option<bool>,
 }
 
 /// <https://discord.com/developers/docs/components/reference#text-input>
@@ -173,14 +189,21 @@ pub enum TextInputStyle {
     Paragraph = 2,
 }
 
+#[discord_str_enum]
+pub enum SelectDefaultValueType {
+    User,
+    Role,
+    Channel,
+}
+
 /// <https://docs.discord.com/developers/components/reference#user-select-select-default-value-structure>
 #[discord_type]
 pub struct ApiSelectDefaultValue {
     /// ID of a user, role, or channel.
     pub id: AnyId,
-    /// Type of value that id represents. Either "user", "role", or "channel".
+    /// Type of value that id represents.
     #[serde(rename = "type")]
-    pub value_type: String,
+    pub id_type: SelectDefaultValueType,
 }
 
 /// <https://docs.discord.com/developers/components/reference#mentionable-select>
@@ -191,6 +214,88 @@ pub struct ApiMentionableSelectComponent {
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the text input, max 100 characters.
+    pub custom_id: String,
+    /// Placeholder text displayed when no option is selected, max 150 characters.
+    pub placeholder: Option<String>,
+    /// Default values shown when the menu loads; count must respect `min_values`/`max_values`.
+    pub default_values: Option<Vec<ApiSelectDefaultValue>>,
+    /// Minimum number of items that can be chosen (defaults to 1); min 0, max 25.
+    pub min_values: Option<u8>,
+    /// Maximum number of items that can be chosen (defaults to 1); max 25.
+    pub max_values: Option<u8>,
+    /// Whether the mentionable select is required to answer in a modal (defaults to `true`).
+    pub required: Option<bool>,
+    /// Whether the select menu is disabled in a message (defaults to `false`).
+    pub disabled: Option<bool>,
+}
+
+/// <https://docs.discord.com/developers/components/reference#channel-select>
+#[discord_type]
+pub struct ApiChannelSelectComponent {
+    #[serde(rename = "type")]
+    pub component_type: ComponentType,
+    /// Optional identifier for the component.
+    pub id: Option<i32>,
+    /// Custom identifier for the channel select, max 100 characters.
+    pub custom_id: String,
+    /// List of channel types to include in the channel select component.
+    pub channel_types: Option<Vec<ChannelType>>,
+    /// Placeholder text displayed when no option is selected, max 150 characters.
+    pub placeholder: Option<String>,
+    /// Default values shown when the menu loads; count must respect `min_values`/`max_values`.
+    pub default_values: Option<Vec<ApiSelectDefaultValue>>,
+    /// Minimum number of items that can be chosen (defaults to 1); min 0, max 25.
+    pub min_values: Option<u8>,
+    /// Maximum number of items that can be chosen (defaults to 1); max 25.
+    pub max_values: Option<u8>,
+    /// Whether the mentionable select is required to answer in a modal (defaults to `true`).
+    pub required: Option<bool>,
+    /// Whether the select menu is disabled in a message (defaults to `false`).
+    pub disabled: Option<bool>,
+}
+
+/// <https://docs.discord.com/developers/components/reference#role-select>
+#[discord_type]
+pub struct ApiRoleSelectComponent {
+    #[serde(rename = "type")]
+    pub component_type: ComponentType,
+    /// Optional identifier for the component.
+    pub id: Option<i32>,
+    /// Custom identifier for the role select, max 100 characters.
+    pub custom_id: String,
+    /// Placeholder text displayed when no option is selected, max 150 characters.
+    pub placeholder: Option<String>,
+    /// Default values shown when the menu loads; count must respect `min_values`/`max_values`.
+    pub default_values: Option<Vec<ApiSelectDefaultValue>>,
+    /// Minimum number of items that can be chosen (defaults to 1); min 0, max 25.
+    pub min_values: Option<u8>,
+    /// Maximum number of items that can be chosen (defaults to 1); max 25.
+    pub max_values: Option<u8>,
+    /// Whether the mentionable select is required to answer in a modal (defaults to `true`).
+    pub required: Option<bool>,
+    /// Whether the select menu is disabled in a message (defaults to `false`).
+    pub disabled: Option<bool>,
+}
+
+/// <https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-response-object-modal>
+#[discord_type]
+pub struct ApiModalInteractionResponseCallbackData {
+    /// Developer-defined identifier for the modal, 1-100 characters.
+    pub custom_id: String,
+    /// Title of the popup modal, max 45 characters.
+    pub title: String,
+    /// Between 1 and 5 (inclusive) components that make up the modal.
+    pub components: Vec<ApiComponent>,
+}
+
+/// <https://docs.discord.com/developers/components/reference#user-select>
+#[discord_type]
+pub struct ApiUserSelectComponent {
+    #[serde(rename = "type")]
+    pub component_type: ComponentType,
+    /// Optional identifier for the component.
+    pub id: Option<i32>,
+    /// Custom identifier for the user select, max 100 characters.
     pub custom_id: String,
     /// Placeholder text displayed when no option is selected, max 150 characters.
     pub placeholder: Option<String>,
@@ -277,9 +382,9 @@ pub struct ApiSeparatorComponent {
     pub component_type: ComponentType,
     pub id: Option<i32>,
     /// Whether extra vertical padding should be added.
-    pub divider: bool,
+    pub divider: Option<bool>,
     /// Spacing size around the separator.
-    pub spacing: SeparatorSpacingSize,
+    pub spacing: Option<SeparatorSpacingSize>,
 }
 
 #[discord_enum(u8)]
