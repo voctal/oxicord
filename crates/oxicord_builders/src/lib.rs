@@ -1,5 +1,5 @@
 mod components;
-mod embeds;
+mod embed;
 
 pub use components::*;
-pub use embeds::*;
+pub use embed::*;

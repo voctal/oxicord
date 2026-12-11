@@ -37,44 +37,92 @@ impl EmbedBuilder {
     }
 
     /// Sets the `title`.
-    pub fn title(mut self, title: Option<String>) -> Self {
-        self.title = title;
+    pub fn title(mut self, title: impl Into<String>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+
+    /// Removes the `title`.
+    pub fn clear_title(mut self) -> Self {
+        self.title = None;
         self
     }
 
     /// Sets the `description`.
-    pub fn description(mut self, description: Option<String>) -> Self {
-        self.description = description;
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// Removes the `description`.
+    pub fn clear_description(mut self) -> Self {
+        self.description = None;
         self
     }
 
     /// Sets the `url`.
-    pub fn url(mut self, url: Option<String>) -> Self {
-        self.url = url;
+    pub fn url(mut self, url: impl Into<String>) -> Self {
+        self.url = Some(url.into());
+        self
+    }
+
+    /// Removes the `url`.
+    pub fn clear_url(mut self) -> Self {
+        self.url = None;
         self
     }
 
     /// Sets the `timestamp`.
-    pub fn timestamp(mut self, timestamp: Option<Timestamp>) -> Self {
-        self.timestamp = timestamp.map(|ts| ts.to_string());
+    pub fn timestamp(mut self, timestamp: Timestamp) -> Self {
+        self.timestamp = Some(timestamp.to_string());
+        self
+    }
+
+    /// Sets the `timestamp` to the current time.
+    pub fn current_timestamp(mut self) -> Self {
+        self.timestamp = Some(Timestamp::now().to_string());
+        self
+    }
+
+    /// Removes the `timestamp`.
+    pub fn clear_timestamp(mut self) -> Self {
+        self.timestamp = None;
         self
     }
 
     /// Sets the `color`.
-    pub fn color(mut self, color: Option<u32>) -> Self {
-        self.color = color;
+    pub fn color(mut self, color: u32) -> Self {
+        self.color = Some(color);
+        self
+    }
+
+    /// Removes the `color`.
+    pub fn clear_color(mut self) -> Self {
+        self.color = None;
         self
     }
 
     /// Sets the image URL.
-    pub fn image(mut self, url: Option<String>) -> Self {
-        self.image_url = url;
+    pub fn image(mut self, url: impl Into<String>) -> Self {
+        self.image_url = Some(url.into());
+        self
+    }
+
+    /// Removes the image.
+    pub fn clear_image(mut self) -> Self {
+        self.image_url = None;
         self
     }
 
     /// Sets the thumbnail URL.
-    pub fn thumbnail(mut self, url: Option<String>) -> Self {
-        self.thumbnail_url = url;
+    pub fn thumbnail(mut self, url: impl Into<String>) -> Self {
+        self.thumbnail_url = Some(url.into());
+        self
+    }
+
+    /// Removes the thumbnail.
+    pub fn clear_thumbnail(mut self) -> Self {
+        self.thumbnail_url = None;
         self
     }
 
@@ -126,8 +174,14 @@ impl EmbedBuilder {
     }
 
     /// Sets the fields.
-    pub fn fields(mut self, fields: Option<Vec<ApiEmbedField>>) -> Self {
-        self.fields = fields;
+    pub fn fields(mut self, fields: Vec<ApiEmbedField>) -> Self {
+        self.fields = Some(fields);
+        self
+    }
+
+    /// Removes all fields.
+    pub fn clear_fields(mut self) -> Self {
+        self.fields = None;
         self
     }
 
