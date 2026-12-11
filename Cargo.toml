@@ -21,6 +21,7 @@ oxicord_snowflake = { path = "./crates/oxicord_snowflake", version = "0.1.0" }
 oxicord_macros = { path = "./crates/oxicord_macros", version = "0.1.0" }
 oxicord_rest = { path = "./crates/oxicord_rest", version = "0.1.0" }
 oxicord_cdn = { path = "./crates/oxicord_cdn", version = "0.1.0" }
+oxicord_scripts = { path = "./crates/oxicord_scripts", version = "0.1.0" }
 
 serde = "1.0.229"
 serde_json = "1.0.151"
