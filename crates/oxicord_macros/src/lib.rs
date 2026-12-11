@@ -37,6 +37,7 @@ pub fn discord_enum(attr: TokenStream, input: TokenStream) -> TokenStream {
 /// them use #[value = "..."] like this:
 ///
 /// ```
+/// # use serde;
 /// # use oxicord_macros::discord_str_enum;
 ///
 /// #[discord_str_enum]
