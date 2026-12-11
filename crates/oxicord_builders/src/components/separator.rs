@@ -13,7 +13,7 @@ pub struct SeparatorBuilder {
 }
 
 impl SeparatorBuilder {
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             id: None,
             divider: None,

@@ -1,6 +1,8 @@
 use oxicord_api_types::v10::components::{ApiFileUploadComponent, ComponentType};
 
 /// Builder for file uploads.
+///
+/// See <https://docs.discord.com/developers/components/reference#file-upload>
 #[derive(Debug)]
 pub struct FileUploadBuilder {
     id: Option<i32>,
@@ -24,8 +26,14 @@ impl FileUploadBuilder {
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
@@ -41,9 +49,21 @@ impl FileUploadBuilder {
         self
     }
 
+    /// Removes the `min_values` field.
+    pub fn clear_min_values(mut self) -> Self {
+        self.min_values = None;
+        self
+    }
+
     /// Sets the `max_values`.
     pub fn max_values(mut self, max_values: u8) -> Self {
         self.max_values = Some(max_values);
+        self
+    }
+
+    /// Removes the `max_values` field.
+    pub fn clear_max_values(mut self) -> Self {
+        self.max_values = None;
         self
     }
 
@@ -53,9 +73,21 @@ impl FileUploadBuilder {
         self
     }
 
+    /// Removes the `required` field.
+    pub fn clear_required(mut self) -> Self {
+        self.required = None;
+        self
+    }
+
     /// Sets the `file_types` filter.
     pub fn file_types(mut self, file_types: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.file_types = Some(file_types.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Removes the `file_types` filter.
+    pub fn clear_file_types(mut self) -> Self {
+        self.file_types = None;
         self
     }
 
@@ -69,11 +101,5 @@ impl FileUploadBuilder {
             required: self.required,
             file_types: self.file_types,
         }
-    }
-}
-
-impl Default for FileUploadBuilder {
-    fn default() -> Self {
-        Self::new(String::new())
     }
 }

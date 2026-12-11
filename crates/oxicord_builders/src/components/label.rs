@@ -1,13 +1,14 @@
-// TODO: add missing components.
-
 use oxicord_api_types::v10::components::{ApiComponent, ApiLabelComponent, ComponentType};
 
 use crate::{
-    CheckboxBuilder, CheckboxGroupBuilder, FileUploadBuilder, MentionableSelectBuilder,
-    RadioGroupBuilder, StringSelectBuilder, TextInputBuilder,
+    ChannelSelectBuilder, CheckboxBuilder, CheckboxGroupBuilder, FileUploadBuilder,
+    MentionableSelectBuilder, RadioGroupBuilder, RoleSelectBuilder, StringSelectBuilder,
+    TextInputBuilder, UserSelectBuilder,
 };
 
 /// Builder for labels.
+///
+/// See <https://docs.discord.com/developers/components/reference#label>
 #[derive(Debug)]
 pub struct LabelBuilder {
     id: Option<i32>,
@@ -17,18 +18,24 @@ pub struct LabelBuilder {
 }
 
 impl LabelBuilder {
-    pub fn new(label: impl Into<String>, component: impl Into<Box<ApiComponent>>) -> Self {
+    pub fn new(label: impl Into<String>, component: impl Into<ApiComponent>) -> Self {
         Self {
             id: None,
             label: label.into(),
             description: None,
-            component: component.into(),
+            component: Box::new(component.into()),
         }
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
@@ -44,81 +51,41 @@ impl LabelBuilder {
         self
     }
 
-    /// Sets a checkbox component to this label.
-    pub fn checkbox<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
-    where
-        F: FnOnce(CheckboxBuilder) -> CheckboxBuilder,
-    {
-        self.component = Box::new(ApiComponent::Checkbox(
-            f(CheckboxBuilder::new(custom_id)).build(),
-        ));
+    /// Removes the `description` field.
+    pub fn clear_description(mut self) -> Self {
+        self.description = None;
         self
     }
 
-    /// Sets a checkbox group component to this label.
-    pub fn checkbox_group<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
-    where
-        F: FnOnce(CheckboxGroupBuilder) -> CheckboxGroupBuilder,
-    {
-        self.component = Box::new(ApiComponent::CheckboxGroup(
-            f(CheckboxGroupBuilder::new(custom_id)).build(),
-        ));
+    /// Sets the `component`.
+    pub fn component(mut self, component: impl Into<ApiComponent>) -> Self {
+        self.component = Box::new(component.into());
         self
     }
 
-    /// Sets a file upload component to this label.
-    pub fn file_upload<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
-    where
-        F: FnOnce(FileUploadBuilder) -> FileUploadBuilder,
-    {
-        self.component = Box::new(ApiComponent::FileUpload(
-            f(FileUploadBuilder::new(custom_id)).build(),
-        ));
-        self
-    }
-
-    /// Sets a mentionable select component to this label.
-    pub fn mentionable_select<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
-    where
-        F: FnOnce(MentionableSelectBuilder) -> MentionableSelectBuilder,
-    {
-        self.component = Box::new(ApiComponent::MentionableSelect(
-            f(MentionableSelectBuilder::new(custom_id)).build(),
-        ));
-        self
-    }
-
-    // Sets a radio group component to this label.
-    pub fn radio_group<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
-    where
-        F: FnOnce(RadioGroupBuilder) -> RadioGroupBuilder,
-    {
-        self.component = Box::new(ApiComponent::RadioGroup(
-            f(RadioGroupBuilder::new(custom_id)).build(),
-        ));
-        self
-    }
-
-    // Sets a string select component to this label.
-    pub fn string_select<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
-    where
-        F: FnOnce(StringSelectBuilder) -> StringSelectBuilder,
-    {
-        self.component = Box::new(ApiComponent::StringSelect(
-            f(StringSelectBuilder::new(custom_id)).build(),
-        ));
-        self
-    }
-
-    // Sets a text input component to this label.
-    pub fn text_input<F>(mut self, custom_id: impl Into<String>, f: F) -> Self
-    where
-        F: FnOnce(TextInputBuilder) -> TextInputBuilder,
-    {
-        self.component = Box::new(ApiComponent::TextInput(
-            f(TextInputBuilder::new(custom_id)).build(),
-        ));
-        self
+    impl_component_builder_methods! {
+        set component {
+            /// Sets a text input component to this label.
+            text_input_with(custom_id: impl Into<String>): TextInputBuilder = TextInputBuilder::new(custom_id) => TextInput;
+            /// Sets a string select component to this label.
+            string_select_with(custom_id: impl Into<String>): StringSelectBuilder = StringSelectBuilder::new(custom_id) => StringSelect;
+            /// Sets a user select component to this label.
+            user_select_with(custom_id: impl Into<String>): UserSelectBuilder = UserSelectBuilder::new(custom_id) => UserSelect;
+            /// Sets a role select component to this label.
+            role_select_with(custom_id: impl Into<String>): RoleSelectBuilder = RoleSelectBuilder::new(custom_id) => RoleSelect;
+            /// Sets a mentionable select component to this label.
+            mentionable_select_with(custom_id: impl Into<String>): MentionableSelectBuilder = MentionableSelectBuilder::new(custom_id) => MentionableSelect;
+            /// Sets a channel select component to this label.
+            channel_select_with(custom_id: impl Into<String>): ChannelSelectBuilder = ChannelSelectBuilder::new(custom_id) => ChannelSelect;
+            /// Sets a file upload component to this label.
+            file_upload_with(custom_id: impl Into<String>): FileUploadBuilder = FileUploadBuilder::new(custom_id) => FileUpload;
+            /// Sets a radio group component to this label.
+            radio_group_with(custom_id: impl Into<String>): RadioGroupBuilder = RadioGroupBuilder::new(custom_id) => RadioGroup;
+            /// Sets a checkbox group component to this label.
+            checkbox_group_with(custom_id: impl Into<String>): CheckboxGroupBuilder = CheckboxGroupBuilder::new(custom_id) => CheckboxGroup;
+            /// Sets a checkbox component to this label.
+            checkbox_with(custom_id: impl Into<String>): CheckboxBuilder = CheckboxBuilder::new(custom_id) => Checkbox;
+        }
     }
 
     /// Build the component.

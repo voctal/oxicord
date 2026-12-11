@@ -25,11 +25,3 @@ let button = ButtonBuilder::new()
     .build();
 
 ```
-
-## TODO
-
-- Embed
-- Section
-- UserSelect
-- RoleSelect
-- ChannelSelect

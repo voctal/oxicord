@@ -1,8 +1,123 @@
+use std::ops::RangeBounds;
+
 use oxicord_api_types::v10::components::{
     ApiRadioGroupComponent, ApiRadioGroupOption, ComponentType,
 };
 
+/// Builder for radio groups.
+///
+/// See <https://docs.discord.com/developers/components/reference#radio-group>
+#[derive(Debug)]
+pub struct RadioGroupBuilder {
+    id: Option<i32>,
+    custom_id: String,
+    options: Vec<ApiRadioGroupOption>,
+    required: Option<bool>,
+}
+
+impl RadioGroupBuilder {
+    pub fn new(custom_id: impl Into<String>) -> Self {
+        Self {
+            id: None,
+            custom_id: custom_id.into(),
+            options: Vec::new(),
+            required: None,
+        }
+    }
+
+    /// Sets the `id`.
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
+        self
+    }
+
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
+        self
+    }
+
+    /// Sets the `custom_id`.
+    pub fn custom_id(mut self, custom_id: impl Into<String>) -> Self {
+        self.custom_id = custom_id.into();
+        self
+    }
+
+    /// Adds a configured option to the group.
+    pub fn option(mut self, option: impl Into<ApiRadioGroupOption>) -> Self {
+        self.options.push(option.into());
+        self
+    }
+
+    /// Adds a configured option to the group.
+    pub fn option_with<F>(
+        mut self,
+        value: impl Into<String>,
+        label: impl Into<String>,
+        f: F,
+    ) -> Self
+    where
+        F: FnOnce(RadioGroupOptionBuilder) -> RadioGroupOptionBuilder,
+    {
+        self.options
+            .push(f(RadioGroupOptionBuilder::new(value, label)).build());
+        self
+    }
+
+    /// Sets the options, replacing any previously set.
+    pub fn options<I, O>(mut self, options: I) -> Self
+    where
+        I: IntoIterator<Item = O>,
+        O: Into<ApiRadioGroupOption>,
+    {
+        self.options = options.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Removes all options.
+    pub fn clear_options(mut self) -> Self {
+        self.options.clear();
+        self
+    }
+
+    /// Replaces, removes, or inserts options in the specified range, like Vec::splice.
+    pub fn splice_options<R, I, O>(mut self, range: R, replace_with: I) -> Self
+    where
+        R: RangeBounds<usize>,
+        I: IntoIterator<Item = O>,
+        O: Into<ApiRadioGroupOption>,
+    {
+        self.options
+            .splice(range, replace_with.into_iter().map(Into::into));
+        self
+    }
+
+    /// Sets whether a selection within the group is required.
+    pub fn required(mut self, required: bool) -> Self {
+        self.required = Some(required);
+        self
+    }
+
+    /// Removes the `required` field.
+    pub fn clear_required(mut self) -> Self {
+        self.required = None;
+        self
+    }
+
+    pub fn build(self) -> ApiRadioGroupComponent {
+        ApiRadioGroupComponent {
+            component_type: ComponentType::RadioGroup,
+            id: self.id,
+            custom_id: self.custom_id,
+            options: self.options,
+            required: self.required,
+        }
+    }
+}
+
 /// Builder for radio group options.
+///
+/// See <https://docs.discord.com/developers/components/reference#radio-group-option-structure>
 #[derive(Debug)]
 pub struct RadioGroupOptionBuilder {
     value: String,
@@ -39,9 +154,21 @@ impl RadioGroupOptionBuilder {
         self
     }
 
+    /// Removes the `description` field.
+    pub fn clear_description(mut self) -> Self {
+        self.description = None;
+        self
+    }
+
     /// Sets the `default` property.
     pub fn default(mut self, default: bool) -> Self {
         self.default = Some(default);
+        self
+    }
+
+    /// Removes the `default` field.
+    pub fn clear_default(mut self) -> Self {
+        self.default = None;
         self
     }
 
@@ -55,79 +182,8 @@ impl RadioGroupOptionBuilder {
     }
 }
 
-impl Default for RadioGroupOptionBuilder {
-    fn default() -> Self {
-        Self::new(String::new(), String::new())
-    }
-}
-
-/// Builder for radio groups.
-#[derive(Debug)]
-pub struct RadioGroupBuilder {
-    id: Option<i32>,
-    custom_id: String,
-    options: Vec<ApiRadioGroupOption>,
-    required: Option<bool>,
-}
-
-impl RadioGroupBuilder {
-    pub fn new(custom_id: impl Into<String>) -> Self {
-        Self {
-            id: None,
-            custom_id: custom_id.into(),
-            options: Vec::new(),
-            required: None,
-        }
-    }
-
-    /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
-        self
-    }
-
-    /// Sets the `custom_id`.
-    pub fn custom_id(mut self, custom_id: impl Into<String>) -> Self {
-        self.custom_id = custom_id.into();
-        self
-    }
-
-    /// Sets the `options`.
-    pub fn options(mut self, options: Vec<ApiRadioGroupOption>) -> Self {
-        self.options = options;
-        self
-    }
-
-    /// Adds a single option to the group.
-    pub fn add_option<F>(mut self, f: F) -> Self
-    where
-        F: FnOnce(RadioGroupOptionBuilder) -> RadioGroupOptionBuilder,
-    {
-        self.options
-            // TODO: remove cast once `default` setter is renamed
-            .push(f(<RadioGroupOptionBuilder as Default>::default()).build());
-        self
-    }
-
-    /// Sets whether a selection within the group is required.
-    pub fn required(mut self, required: bool) -> Self {
-        self.required = Some(required);
-        self
-    }
-
-    pub fn build(self) -> ApiRadioGroupComponent {
-        ApiRadioGroupComponent {
-            component_type: ComponentType::RadioGroup,
-            id: self.id,
-            custom_id: self.custom_id,
-            options: self.options,
-            required: self.required,
-        }
-    }
-}
-
-impl Default for RadioGroupBuilder {
-    fn default() -> Self {
-        Self::new(String::new())
+impl From<RadioGroupOptionBuilder> for ApiRadioGroupOption {
+    fn from(builder: RadioGroupOptionBuilder) -> Self {
+        builder.build()
     }
 }

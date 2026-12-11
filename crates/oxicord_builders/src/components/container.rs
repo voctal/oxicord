@@ -1,6 +1,9 @@
 use oxicord_api_types::v10::components::{ApiComponent, ApiContainerComponent, ComponentType};
 
-use crate::{ActionRowBuilder, SeparatorBuilder, TextDisplayBuilder};
+use crate::{
+    ActionRowBuilder, FileBuilder, MediaGalleryBuilder, SectionBuilder, SeparatorBuilder,
+    TextDisplayBuilder,
+};
 
 /// Builder for containers.
 ///
@@ -14,7 +17,7 @@ pub struct ContainerBuilder {
 }
 
 impl ContainerBuilder {
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             id: None,
             components: Vec::new(),
@@ -24,37 +27,50 @@ impl ContainerBuilder {
     }
 
     /// Sets the `id`.
-    pub fn id(mut self, id: Option<i32>) -> Self {
-        self.id = id;
+    pub fn id(mut self, id: i32) -> Self {
+        self.id = Some(id);
         self
     }
 
-    pub fn add_text_display<F>(mut self, content: impl Into<String>, f: F) -> Self
-    where
-        F: FnOnce(TextDisplayBuilder) -> TextDisplayBuilder,
-    {
-        self.components.push(ApiComponent::TextDisplay(
-            f(TextDisplayBuilder::new(content)).build(),
-        ));
+    /// Removes the `id` field.
+    pub fn clear_id(mut self) -> Self {
+        self.id = None;
         self
     }
 
-    pub fn add_separator<F>(mut self, f: F) -> Self
-    where
-        F: FnOnce(SeparatorBuilder) -> SeparatorBuilder,
-    {
-        self.components
-            .push(ApiComponent::Separator(f(SeparatorBuilder::new()).build()));
+    /// Sets the `components`.
+    pub fn components(mut self, components: Vec<impl Into<ApiComponent>>) -> Self {
+        self.components = components.into_iter().map(Into::into).collect();
         self
     }
 
-    pub fn add_action_row<F>(mut self, f: F) -> Self
-    where
-        F: FnOnce(ActionRowBuilder) -> ActionRowBuilder,
-    {
-        self.components
-            .push(ApiComponent::ActionRow(f(ActionRowBuilder::new()).build()));
+    /// Clears the `components`.
+    pub fn clear_components(mut self) -> Self {
+        self.components.clear();
         self
+    }
+
+    /// Adds a component to this container.
+    pub fn component(mut self, component: impl Into<ApiComponent>) -> Self {
+        self.components.push(component.into());
+        self
+    }
+
+    impl_component_builder_methods! {
+        add components {
+            /// Adds an action row component to this container.
+            action_row_with(): ActionRowBuilder = ActionRowBuilder::new() => ActionRow;
+            /// Adds a text display component to this container.
+            text_display_with(content: impl Into<String>): TextDisplayBuilder = TextDisplayBuilder::new(content) => TextDisplay;
+            /// Adds a section component to this container.
+            section_with(accessory: impl Into<ApiComponent>): SectionBuilder = SectionBuilder::new(accessory) => Section;
+            /// Adds a media gallery component to this container.
+            media_gallery_with(): MediaGalleryBuilder = MediaGalleryBuilder::new() => MediaGallery;
+            /// Adds a separator component to this container.
+            separator_with(): SeparatorBuilder = SeparatorBuilder::new() => Separator;
+            /// Adds a file component to this container.
+            file_with(url: impl Into<String>): FileBuilder = FileBuilder::new(url) => File;
+        }
     }
 
     /// Sets the `accent_color`.
@@ -63,9 +79,21 @@ impl ContainerBuilder {
         self
     }
 
+    /// Removes the `accent_color` field.
+    pub fn clear_accent_color(mut self) -> Self {
+        self.accent_color = None;
+        self
+    }
+
     /// Sets the `spoiler`.
     pub fn spoiler(mut self, spoiler: bool) -> Self {
         self.spoiler = Some(spoiler);
+        self
+    }
+
+    /// Removes the `spoiler` field.
+    pub fn clear_spoiler(mut self) -> Self {
+        self.spoiler = None;
         self
     }
 
@@ -82,12 +110,6 @@ impl ContainerBuilder {
             components: self.components,
             spoiler: self.spoiler,
         }
-    }
-}
-
-impl Default for ContainerBuilder {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
