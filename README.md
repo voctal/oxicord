@@ -47,6 +47,6 @@ Later:
 
 - rustls
 - `features`
-- MSRV 1.96?
+- MSRV 1.100
 - WASM
 - ratelimits (error/waiting configurable by endpoint)
