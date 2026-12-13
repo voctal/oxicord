@@ -91,7 +91,7 @@ impl LabelBuilder {
     /// Build the component.
     pub fn build(self) -> ApiLabelComponent {
         ApiLabelComponent {
-            component_type: ComponentType::Label,
+            kind: ComponentType::Label,
             id: self.id,
             label: self.label,
             description: self.description,

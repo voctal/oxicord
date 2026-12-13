@@ -150,7 +150,7 @@ impl RoleSelectBuilder {
     /// Build the component.
     pub fn build(self) -> ApiRoleSelectComponent {
         ApiRoleSelectComponent {
-            component_type: ComponentType::RoleSelect,
+            kind: ComponentType::RoleSelect,
             id: self.id,
             custom_id: self.custom_id,
             placeholder: self.placeholder,

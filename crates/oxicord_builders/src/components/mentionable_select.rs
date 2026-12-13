@@ -176,7 +176,7 @@ impl MentionableSelectBuilder {
     /// Build the component.
     pub fn build(self) -> ApiMentionableSelectComponent {
         ApiMentionableSelectComponent {
-            component_type: ComponentType::MentionableSelect,
+            kind: ComponentType::MentionableSelect,
             id: self.id,
             custom_id: self.custom_id,
             placeholder: self.placeholder,

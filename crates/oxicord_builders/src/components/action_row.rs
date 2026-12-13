@@ -70,7 +70,7 @@ impl ActionRowBuilder {
     /// Build the component.
     pub fn build(self) -> ApiActionRowComponent {
         ApiActionRowComponent {
-            component_type: ComponentType::ActionRow,
+            kind: ComponentType::ActionRow,
             id: self.id,
             components: self.components,
         }

@@ -93,7 +93,7 @@ impl FileUploadBuilder {
 
     pub fn build(self) -> ApiFileUploadComponent {
         ApiFileUploadComponent {
-            component_type: ComponentType::FileUpload,
+            kind: ComponentType::FileUpload,
             id: self.id,
             custom_id: self.custom_id,
             min_values: self.min_values,

@@ -76,7 +76,7 @@ impl SectionBuilder {
     /// Build the component.
     pub fn build(self) -> ApiSectionComponent {
         ApiSectionComponent {
-            component_type: ComponentType::Section,
+            kind: ComponentType::Section,
             id: self.id,
             components: self.components,
             accessory: self.accessory,

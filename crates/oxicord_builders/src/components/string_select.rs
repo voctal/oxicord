@@ -165,7 +165,7 @@ impl StringSelectBuilder {
     /// Build the component.
     pub fn build(self) -> ApiStringSelectComponent {
         ApiStringSelectComponent {
-            component_type: ComponentType::StringSelect,
+            kind: ComponentType::StringSelect,
             id: self.id,
             custom_id: self.custom_id,
             options: self.options,

@@ -106,7 +106,7 @@ impl RadioGroupBuilder {
 
     pub fn build(self) -> ApiRadioGroupComponent {
         ApiRadioGroupComponent {
-            component_type: ComponentType::RadioGroup,
+            kind: ComponentType::RadioGroup,
             id: self.id,
             custom_id: self.custom_id,
             options: self.options,

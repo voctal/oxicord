@@ -37,7 +37,7 @@ impl TextDisplayBuilder {
 
     pub fn build(self) -> ApiTextDisplayComponent {
         ApiTextDisplayComponent {
-            component_type: ComponentType::TextDisplay,
+            kind: ComponentType::TextDisplay,
             id: self.id,
             content: self.content,
         }

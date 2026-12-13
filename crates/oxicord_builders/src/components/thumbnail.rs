@@ -67,7 +67,7 @@ impl ThumbnailBuilder {
 
     pub fn build(self) -> ApiThumbnailComponent {
         ApiThumbnailComponent {
-            component_type: ComponentType::Thumbnail,
+            kind: ComponentType::Thumbnail,
             id: self.id,
             media: ApiUnfurledMediaItem {
                 url: self.url,

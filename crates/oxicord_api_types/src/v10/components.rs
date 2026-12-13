@@ -51,7 +51,8 @@ pub enum ComponentType {
 /// An enum of all components.
 ///
 /// TODO: less memory usage if possible
-#[discord_type]
+#[derive(Debug, Clone, PartialEq, ::serde::Serialize)]
+#[serde(untagged)]
 pub enum ApiComponent {
     ActionRow(ApiActionRowComponent),
     Button(ApiButtonComponent),
@@ -73,13 +74,90 @@ pub enum ApiComponent {
     CheckboxGroup(ApiCheckboxGroupComponent),
     Checkbox(ApiCheckboxComponent),
     Section(ApiSectionComponent),
+    Unknown(::serde_json::Value),
 }
+
+impl<'de> ::serde::Deserialize<'de> for ApiComponent {
+    fn deserialize<D: ::serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(::serde::Deserialize)]
+        struct ComponentTag {
+            #[serde(rename = "type")]
+            kind: ComponentType,
+        }
+
+        let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+        let tag: ComponentTag = ::serde_json::from_value(value.clone())
+            .map_err(<D::Error as ::serde::de::Error>::custom)?;
+
+        let component = match tag.kind {
+            ComponentType::ActionRow => ::serde_json::from_value(value).map(Self::ActionRow),
+            ComponentType::Button => ::serde_json::from_value(value).map(Self::Button),
+            ComponentType::ChannelSelect => {
+                ::serde_json::from_value(value).map(Self::ChannelSelect)
+            }
+            ComponentType::MentionableSelect => {
+                ::serde_json::from_value(value).map(Self::MentionableSelect)
+            }
+            ComponentType::RoleSelect => ::serde_json::from_value(value).map(Self::RoleSelect),
+            ComponentType::StringSelect => ::serde_json::from_value(value).map(Self::StringSelect),
+            ComponentType::UserSelect => ::serde_json::from_value(value).map(Self::UserSelect),
+            ComponentType::TextInput => ::serde_json::from_value(value).map(Self::TextInput),
+            ComponentType::TextDisplay => ::serde_json::from_value(value).map(Self::TextDisplay),
+            ComponentType::Thumbnail => ::serde_json::from_value(value).map(Self::Thumbnail),
+            ComponentType::MediaGallery => ::serde_json::from_value(value).map(Self::MediaGallery),
+            ComponentType::File => ::serde_json::from_value(value).map(Self::File),
+            ComponentType::Separator => ::serde_json::from_value(value).map(Self::Separator),
+            ComponentType::Container => ::serde_json::from_value(value).map(Self::Container),
+            ComponentType::Label => ::serde_json::from_value(value).map(Self::Label),
+            ComponentType::FileUpload => ::serde_json::from_value(value).map(Self::FileUpload),
+            ComponentType::RadioGroup => ::serde_json::from_value(value).map(Self::RadioGroup),
+            ComponentType::CheckboxGroup => {
+                ::serde_json::from_value(value).map(Self::CheckboxGroup)
+            }
+            ComponentType::Checkbox => ::serde_json::from_value(value).map(Self::Checkbox),
+            ComponentType::Section => ::serde_json::from_value(value).map(Self::Section),
+            ComponentType::Unknown(_) => return Ok(Self::Unknown(value)),
+        };
+        component.map_err(<D::Error as ::serde::de::Error>::custom)
+    }
+}
+
+macro_rules! impl_from_component {
+    ($component:ty, $variant:ident) => {
+        impl From<$component> for ApiComponent {
+            fn from(component: $component) -> Self {
+                Self::$variant(component)
+            }
+        }
+    };
+}
+
+impl_from_component!(ApiActionRowComponent, ActionRow);
+impl_from_component!(ApiButtonComponent, Button);
+impl_from_component!(ApiChannelSelectComponent, ChannelSelect);
+impl_from_component!(ApiMentionableSelectComponent, MentionableSelect);
+impl_from_component!(ApiRoleSelectComponent, RoleSelect);
+impl_from_component!(ApiStringSelectComponent, StringSelect);
+impl_from_component!(ApiUserSelectComponent, UserSelect);
+impl_from_component!(ApiTextInputComponent, TextInput);
+impl_from_component!(ApiTextDisplayComponent, TextDisplay);
+impl_from_component!(ApiThumbnailComponent, Thumbnail);
+impl_from_component!(ApiMediaGalleryComponent, MediaGallery);
+impl_from_component!(ApiFileComponent, File);
+impl_from_component!(ApiSeparatorComponent, Separator);
+impl_from_component!(ApiContainerComponent, Container);
+impl_from_component!(ApiLabelComponent, Label);
+impl_from_component!(ApiFileUploadComponent, FileUpload);
+impl_from_component!(ApiRadioGroupComponent, RadioGroup);
+impl_from_component!(ApiCheckboxGroupComponent, CheckboxGroup);
+impl_from_component!(ApiCheckboxComponent, Checkbox);
+impl_from_component!(ApiSectionComponent, Section);
 
 /// <https://discord.com/developers/docs/components/reference#action-row>
 #[discord_type]
 pub struct ApiActionRowComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     pub id: Option<i32>,
     pub components: Vec<ApiComponent>,
 }
@@ -88,7 +166,7 @@ pub struct ApiActionRowComponent {
 #[discord_type]
 pub struct ApiButtonComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the button.
     pub id: Option<i32>,
     pub style: ButtonStyle,
@@ -125,7 +203,7 @@ pub enum ButtonStyle {
 #[discord_type]
 pub struct ApiSectionComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     pub id: Option<i32>,
     pub components: Vec<ApiComponent>,
     pub accessory: Box<ApiComponent>,
@@ -135,7 +213,7 @@ pub struct ApiSectionComponent {
 #[discord_type]
 pub struct ApiStringSelectComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     pub id: Option<i32>,
     /// Custom identifier for the select menu, max 100 characters.
     pub custom_id: String,
@@ -162,7 +240,7 @@ pub struct ApiStringSelectOption {
 #[discord_type]
 pub struct ApiTextInputComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the text input, max 100 characters.
@@ -210,7 +288,7 @@ pub struct ApiSelectDefaultValue {
 #[discord_type]
 pub struct ApiMentionableSelectComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the text input, max 100 characters.
@@ -233,7 +311,7 @@ pub struct ApiMentionableSelectComponent {
 #[discord_type]
 pub struct ApiChannelSelectComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the channel select, max 100 characters.
@@ -258,7 +336,7 @@ pub struct ApiChannelSelectComponent {
 #[discord_type]
 pub struct ApiRoleSelectComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the role select, max 100 characters.
@@ -292,7 +370,7 @@ pub struct ApiModalInteractionResponseCallbackData {
 #[discord_type]
 pub struct ApiUserSelectComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the user select, max 100 characters.
@@ -315,7 +393,7 @@ pub struct ApiUserSelectComponent {
 #[discord_type]
 pub struct ApiTextDisplayComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     pub id: Option<i32>,
     /// Markdown text to display.
     pub content: String,
@@ -325,7 +403,7 @@ pub struct ApiTextDisplayComponent {
 #[discord_type]
 pub struct ApiThumbnailComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// The media for the thumbnail.
@@ -340,7 +418,7 @@ pub struct ApiThumbnailComponent {
 #[discord_type]
 pub struct ApiMediaGalleryComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Items shown in the media gallery, up to 10.
@@ -362,7 +440,7 @@ pub struct ApiMediaGalleryItem {
 #[discord_type]
 pub struct ApiFileComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// The file referenced via an `attachment://<filename>` URI.
@@ -379,7 +457,7 @@ pub struct ApiFileComponent {
 #[discord_type]
 pub struct ApiSeparatorComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     pub id: Option<i32>,
     /// Whether extra vertical padding should be added.
     pub divider: Option<bool>,
@@ -397,7 +475,7 @@ pub enum SeparatorSpacingSize {
 #[discord_type]
 pub struct ApiContainerComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     pub id: Option<i32>,
     pub components: Vec<ApiComponent>,
     /// Accent color shown on the container.
@@ -411,7 +489,7 @@ pub struct ApiContainerComponent {
 pub struct ApiLabelComponent {
     /// The type of component.
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// The label text.
@@ -426,7 +504,7 @@ pub struct ApiLabelComponent {
 #[discord_type]
 pub struct ApiFileUploadComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the file upload, max 100 characters.
@@ -445,7 +523,7 @@ pub struct ApiFileUploadComponent {
 #[discord_type]
 pub struct ApiRadioGroupComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional id for the component.
     pub id: Option<i32>,
     /// Custom identifier for the radio group, max 100 characters.
@@ -473,7 +551,7 @@ pub struct ApiRadioGroupOption {
 #[discord_type]
 pub struct ApiCheckboxGroupComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the checkbox group, max 100 characters.
@@ -505,7 +583,7 @@ pub struct ApiCheckboxGroupOption {
 #[discord_type]
 pub struct ApiCheckboxComponent {
     #[serde(rename = "type")]
-    pub component_type: ComponentType,
+    pub kind: ComponentType,
     /// Optional identifier for the component.
     pub id: Option<i32>,
     /// Custom identifier for the checkbox, max 100 characters.
@@ -554,3 +632,58 @@ discord_bitflags!(
         const IS_ANIMATED = 1 << 0;
     }
 );
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn component_uses_type_for_deserialization() {
+        let component: ApiComponent =
+            ::serde_json::from_str(r#"{"type":14,"id":2,"divider":false,"spacing":1}"#).unwrap();
+
+        assert_eq!(
+            component,
+            ApiComponent::Separator(ApiSeparatorComponent {
+                kind: ComponentType::Separator,
+                id: Some(2),
+                divider: Some(false),
+                spacing: Some(SeparatorSpacingSize::Small),
+            })
+        );
+    }
+
+    #[test]
+    fn component_serializes_without_an_enum_tag() {
+        let component = ApiComponent::Separator(ApiSeparatorComponent {
+            kind: ComponentType::Separator,
+            id: Some(2),
+            divider: Some(false),
+            spacing: Some(SeparatorSpacingSize::Small),
+        });
+
+        let value = ::serde_json::to_value(component).unwrap();
+        assert_eq!(
+            value,
+            ::serde_json::json!({
+                "type": 14,
+                "id": 2,
+                "divider": false,
+                "spacing": 1,
+            })
+        );
+    }
+
+    #[test]
+    fn component_preserves_unknown_type() {
+        let value = ::serde_json::json!({"type": 99, "future": true});
+        let component: ApiComponent =
+            ::serde_json::from_value(value.clone()).expect("unknown components should be kept");
+
+        assert_eq!(component, ApiComponent::Unknown(value));
+        assert_eq!(
+            ::serde_json::to_value(component).unwrap(),
+            ::serde_json::json!({"type": 99, "future": true})
+        );
+    }
+}
