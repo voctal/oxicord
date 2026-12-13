@@ -1083,24 +1083,28 @@ impl Display for Route<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::ActionGuildJoinRequest {guild_id, request_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/requests/")?;
                 Display::fmt(request_id, f)
             },
             Self::AddGroupDmUser {channel_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/recipients/")?;
                 Display::fmt(user_id, f)
             },
             Self::AddGuildMember {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members/")?;
                 Display::fmt(user_id, f)
             },
             Self::AddGuildMemberRole {guild_id, user_id, role_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members/")?;
@@ -1109,18 +1113,21 @@ impl Display for Route<'_> {
                 Display::fmt(role_id, f)
             },
             Self::AddInviteTargetUser {code, user_id} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)?;
                 f.write_str("/target-users/")?;
                 Display::fmt(user_id, f)
             },
             Self::AddLobbyMember {lobby_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/members/")?;
                 Display::fmt(user_id, f)
             },
             Self::AddMyMessageReaction {channel_id, message_id, emoji_name} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
@@ -1130,49 +1137,58 @@ impl Display for Route<'_> {
                 f.write_str("/@me")
             },
             Self::AddThreadMember {channel_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/thread-members/")?;
                 Display::fmt(user_id, f)
             },
             Self::ApplicationsGetActivityInstance {application_id, instance_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/activity-instances/")?;
                 Display::fmt(instance_id, f)
             },
             Self::BanUserFromGuild {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/bans/")?;
                 Display::fmt(user_id, f)
             },
             Self::BulkAddInviteTargetUsers {code} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)?;
                 f.write_str("/target-users/bulk-add")
             },
             Self::BulkBanUsersFromGuild {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/bulk-ban")
             },
             Self::BulkDeleteMessages {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/bulk-delete")
             },
             Self::BulkRemoveInviteTargetUsers {code} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)?;
                 f.write_str("/target-users/bulk-delete")
             },
             Self::BulkSetApplicationCommands {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/commands")
             },
             Self::BulkSetGuildApplicationCommands {application_id, guild_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -1180,21 +1196,25 @@ impl Display for Route<'_> {
                 f.write_str("/commands")
             },
             Self::BulkUpdateGuildChannels {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/channels")
             },
             Self::BulkUpdateGuildRoles {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/roles")
             },
             Self::BulkUpdateLobbyMembers {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/members/bulk")
             },
             Self::ConsumeEntitlement {application_id, entitlement_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/entitlements/")?;
@@ -1202,6 +1222,7 @@ impl Display for Route<'_> {
                 f.write_str("/consume")
             },
             Self::CountGuildScheduledEventUsers {guild_id, guild_scheduled_event_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
@@ -1209,32 +1230,41 @@ impl Display for Route<'_> {
                 f.write_str("/users/counts")
             },
             Self::CreateApplicationCommand {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/commands")
             },
             Self::CreateApplicationEmoji {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/emojis")
             },
             Self::CreateAutoModerationRule {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/auto-moderation/rules")
             },
             Self::CreateChannelInvite {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/invites")
             },
-            Self::CreateDm => f.write_str("users/@me/channels"),
+            Self::CreateDm => {
+                f.write_str("/")?;
+                f.write_str("users/@me/channels")
+            },
             Self::CreateEntitlement {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/entitlements")
             },
             Self::CreateGuildApplicationCommand {application_id, guild_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -1242,26 +1272,31 @@ impl Display for Route<'_> {
                 f.write_str("/commands")
             },
             Self::CreateGuildChannel {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/channels")
             },
             Self::CreateGuildEmoji {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/emojis")
             },
             Self::CreateGuildRole {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/roles")
             },
             Self::CreateGuildScheduledEvent {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events")
             },
             Self::CreateGuildScheduledEventException {guild_id, guild_scheduled_event_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
@@ -1269,21 +1304,25 @@ impl Display for Route<'_> {
                 f.write_str("/exceptions")
             },
             Self::CreateGuildSoundboardSound {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/soundboard-sounds")
             },
             Self::CreateGuildSticker {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/stickers")
             },
             Self::CreateGuildTemplate {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/templates")
             },
             Self::CreateInteractionResponse {interaction_id, interaction_token} => {
+                f.write_str("/")?;
                 f.write_str("interactions/")?;
                 Display::fmt(interaction_id, f)?;
                 f.write_str("/")?;
@@ -1291,42 +1330,58 @@ impl Display for Route<'_> {
                 f.write_str("/callback")
             },
             Self::CreateLinkedLobbyGuildInviteForSelf {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/members/@me/invites")
             },
             Self::CreateLinkedLobbyGuildInviteForUser {lobby_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/members/")?;
                 Display::fmt(user_id, f)?;
                 f.write_str("/invites")
             },
-            Self::CreateLobby => f.write_str("lobbies"),
+            Self::CreateLobby => {
+                f.write_str("/")?;
+                f.write_str("lobbies")
+            },
             Self::CreateLobbyMessage {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/messages")
             },
             Self::CreateMessage {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages")
             },
-            Self::CreateOrJoinLobby => f.write_str("lobbies"),
+            Self::CreateOrJoinLobby => {
+                f.write_str("/")?;
+                f.write_str("lobbies")
+            },
             Self::CreatePin {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/pins/")?;
                 Display::fmt(message_id, f)
             },
-            Self::CreateStageInstance => f.write_str("stage-instances"),
+            Self::CreateStageInstance => {
+                f.write_str("/")?;
+                f.write_str("stage-instances")
+            },
             Self::CreateThread {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/threads")
             },
             Self::CreateThreadFromMessage {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
@@ -1334,11 +1389,13 @@ impl Display for Route<'_> {
                 f.write_str("/threads")
             },
             Self::CreateWebhook {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/webhooks")
             },
             Self::CrosspostMessage {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
@@ -1346,6 +1403,7 @@ impl Display for Route<'_> {
                 f.write_str("/crosspost")
             },
             Self::DeleteAllMessageReactions {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
@@ -1353,6 +1411,7 @@ impl Display for Route<'_> {
                 f.write_str("/reactions")
             },
             Self::DeleteAllMessageReactionsByEmoji {channel_id, message_id, emoji_name} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
@@ -1361,51 +1420,60 @@ impl Display for Route<'_> {
                 Display::fmt(emoji_name, f)
             },
             Self::DeleteApplicationCommand {application_id, command_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/commands/")?;
                 Display::fmt(command_id, f)
             },
             Self::DeleteApplicationEmoji {application_id, emoji_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/emojis/")?;
                 Display::fmt(emoji_id, f)
             },
             Self::DeleteApplicationUserRoleConnection {application_id} => {
+                f.write_str("/")?;
                 f.write_str("users/@me/applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/role-connection")
             },
             Self::DeleteAutoModerationRule {guild_id, rule_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/auto-moderation/rules/")?;
                 Display::fmt(rule_id, f)
             },
             Self::DeleteChannel {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)
             },
             Self::DeleteChannelPermissionOverwrite {channel_id, overwrite_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/permissions/")?;
                 Display::fmt(overwrite_id, f)
             },
             Self::DeleteEntitlement {application_id, entitlement_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/entitlements/")?;
                 Display::fmt(entitlement_id, f)
             },
             Self::DeleteGroupDmUser {channel_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/recipients/")?;
                 Display::fmt(user_id, f)
             },
             Self::DeleteGuildApplicationCommand {application_id, guild_id, command_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -1414,24 +1482,28 @@ impl Display for Route<'_> {
                 Display::fmt(command_id, f)
             },
             Self::DeleteGuildEmoji {guild_id, emoji_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/emojis/")?;
                 Display::fmt(emoji_id, f)
             },
             Self::DeleteGuildIntegration {guild_id, integration_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/integrations/")?;
                 Display::fmt(integration_id, f)
             },
             Self::DeleteGuildMember {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members/")?;
                 Display::fmt(user_id, f)
             },
             Self::DeleteGuildMemberRole {guild_id, user_id, role_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members/")?;
@@ -1440,18 +1512,21 @@ impl Display for Route<'_> {
                 Display::fmt(role_id, f)
             },
             Self::DeleteGuildRole {guild_id, role_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/roles/")?;
                 Display::fmt(role_id, f)
             },
             Self::DeleteGuildScheduledEvent {guild_id, guild_scheduled_event_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
                 Display::fmt(guild_scheduled_event_id, f)
             },
             Self::DeleteGuildScheduledEventException {guild_id, guild_scheduled_event_id, exception_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
@@ -1460,40 +1535,47 @@ impl Display for Route<'_> {
                 Display::fmt(exception_id, f)
             },
             Self::DeleteGuildSoundboardSound {guild_id, sound_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/soundboard-sounds/")?;
                 Display::fmt(sound_id, f)
             },
             Self::DeleteGuildSticker {guild_id, sticker_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/stickers/")?;
                 Display::fmt(sticker_id, f)
             },
             Self::DeleteGuildTemplate {guild_id, code} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/templates/")?;
                 Display::fmt(code, f)
             },
             Self::DeleteLobby {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)
             },
             Self::DeleteLobbyMember {lobby_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/members/")?;
                 Display::fmt(user_id, f)
             },
             Self::DeleteMessage {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
                 Display::fmt(message_id, f)
             },
             Self::DeleteMyMessageReaction {channel_id, message_id, emoji_name} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
@@ -1503,6 +1585,7 @@ impl Display for Route<'_> {
                 f.write_str("/@me")
             },
             Self::DeleteOriginalWebhookMessage {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
@@ -1510,22 +1593,26 @@ impl Display for Route<'_> {
                 f.write_str("/messages/@original")
             },
             Self::DeletePin {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/pins/")?;
                 Display::fmt(message_id, f)
             },
             Self::DeleteStageInstance {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("stage-instances/")?;
                 Display::fmt(channel_id, f)
             },
             Self::DeleteThreadMember {channel_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/thread-members/")?;
                 Display::fmt(user_id, f)
             },
             Self::DeleteUserMessageReaction {channel_id, message_id, emoji_name, user_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
@@ -1536,16 +1623,19 @@ impl Display for Route<'_> {
                 Display::fmt(user_id, f)
             },
             Self::DeleteWebhook {webhook_id} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)
             },
             Self::DeleteWebhookByToken {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
                 Display::fmt(webhook_token, f)
             },
             Self::DeleteWebhookMessage {webhook_id, webhook_token, message_id} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
@@ -1554,32 +1644,38 @@ impl Display for Route<'_> {
                 Display::fmt(message_id, f)
             },
             Self::DeprecatedCreatePin {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/pins/")?;
                 Display::fmt(message_id, f)
             },
             Self::DeprecatedDeletePin {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/pins/")?;
                 Display::fmt(message_id, f)
             },
             Self::DeprecatedListPins {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/pins")
             },
             Self::EditLobby {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)
             },
             Self::EditLobbyChannelLink {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/channel-linking")
             },
             Self::ExecuteGithubCompatibleWebhook {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
@@ -1587,6 +1683,7 @@ impl Display for Route<'_> {
                 f.write_str("/github")
             },
             Self::ExecuteSlackCompatibleWebhook {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
@@ -1594,22 +1691,26 @@ impl Display for Route<'_> {
                 f.write_str("/slack")
             },
             Self::ExecuteWebhook {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
                 Display::fmt(webhook_token, f)
             },
             Self::FollowChannel {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/followers")
             },
             Self::GetActiveGuildThreads {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/threads/active")
             },
             Self::GetAnswerVoters {channel_id, message_id, answer_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/polls/")?;
@@ -1618,76 +1719,96 @@ impl Display for Route<'_> {
                 Display::fmt(answer_id, f)
             },
             Self::GetApplication {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)
             },
             Self::GetApplicationCommand {application_id, command_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/commands/")?;
                 Display::fmt(command_id, f)
             },
             Self::GetApplicationEmoji {application_id, emoji_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/emojis/")?;
                 Display::fmt(emoji_id, f)
             },
             Self::GetApplicationRoleConnectionsMetadata {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/role-connections/metadata")
             },
             Self::GetApplicationUserRoleConnection {application_id} => {
+                f.write_str("/")?;
                 f.write_str("users/@me/applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/role-connection")
             },
             Self::GetAutoModerationRule {guild_id, rule_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/auto-moderation/rules/")?;
                 Display::fmt(rule_id, f)
             },
-            Self::GetBotGateway => f.write_str("gateway/bot"),
+            Self::GetBotGateway => {
+                f.write_str("/")?;
+                f.write_str("gateway/bot")
+            },
             Self::GetChannel {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)
             },
             Self::GetChannelMemberPermissions {channel_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/permissions/member/")?;
                 Display::fmt(user_id, f)
             },
             Self::GetChannelRolePermissions {channel_id, role_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/permissions/role/")?;
                 Display::fmt(role_id, f)
             },
             Self::GetCurrentUserApplicationEntitlements {application_id} => {
+                f.write_str("/")?;
                 f.write_str("users/@me/applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/entitlements")
             },
             Self::GetEntitlement {application_id, entitlement_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/entitlements/")?;
                 Display::fmt(entitlement_id, f)
             },
             Self::GetEntitlements {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/entitlements")
             },
-            Self::GetGateway => f.write_str("gateway"),
+            Self::GetGateway => {
+                f.write_str("/")?;
+                f.write_str("gateway")
+            },
             Self::GetGuild {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)
             },
             Self::GetGuildApplicationCommand {application_id, guild_id, command_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -1696,6 +1817,7 @@ impl Display for Route<'_> {
                 Display::fmt(command_id, f)
             },
             Self::GetGuildApplicationCommandPermissions {application_id, guild_id, command_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -1705,212 +1827,272 @@ impl Display for Route<'_> {
                 f.write_str("/permissions")
             },
             Self::GetGuildBan {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/bans/")?;
                 Display::fmt(user_id, f)
             },
             Self::GetGuildEmoji {guild_id, emoji_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/emojis/")?;
                 Display::fmt(emoji_id, f)
             },
             Self::GetGuildJoinRequests {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/requests")
             },
             Self::GetGuildMember {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members/")?;
                 Display::fmt(user_id, f)
             },
             Self::GetGuildMemberPermissions {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/permissions/member/")?;
                 Display::fmt(user_id, f)
             },
             Self::GetGuildNewMemberWelcome {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/new-member-welcome")
             },
             Self::GetGuildPreview {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/preview")
             },
             Self::GetGuildRole {guild_id, role_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/roles/")?;
                 Display::fmt(role_id, f)
             },
             Self::GetGuildRolePermissions {guild_id, role_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/permissions/role/")?;
                 Display::fmt(role_id, f)
             },
             Self::GetGuildScheduledEvent {guild_id, guild_scheduled_event_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
                 Display::fmt(guild_scheduled_event_id, f)
             },
             Self::GetGuildSoundboardSound {guild_id, sound_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/soundboard-sounds/")?;
                 Display::fmt(sound_id, f)
             },
             Self::GetGuildSticker {guild_id, sticker_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/stickers/")?;
                 Display::fmt(sticker_id, f)
             },
             Self::GetGuildTemplate {code} => {
+                f.write_str("/")?;
                 f.write_str("guilds/templates/")?;
                 Display::fmt(code, f)
             },
             Self::GetGuildVanityUrl {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/vanity-url")
             },
             Self::GetGuildWebhooks {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/webhooks")
             },
             Self::GetGuildWelcomeScreen {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/welcome-screen")
             },
             Self::GetGuildWidget {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/widget.json")
             },
             Self::GetGuildWidgetPng {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/widget.png")
             },
             Self::GetGuildWidgetSettings {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/widget")
             },
             Self::GetGuildsOnboarding {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/onboarding")
             },
             Self::GetInviteTargetUsers {code} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)?;
                 f.write_str("/target-users")
             },
             Self::GetInviteTargetUsersJobStatus {code} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)?;
                 f.write_str("/target-users/job-status")
             },
             Self::GetLobby {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)
             },
             Self::GetLobbyMessages {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/messages")
             },
             Self::GetMessage {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
                 Display::fmt(message_id, f)
             },
-            Self::GetMyApplication => f.write_str("applications/@me"),
+            Self::GetMyApplication => {
+                f.write_str("/")?;
+                f.write_str("applications/@me")
+            },
             Self::GetMyGuildMember {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("users/@me/guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/member")
             },
-            Self::GetMyOauth2Application => f.write_str("oauth2/applications/@me"),
-            Self::GetMyOauth2Authorization => f.write_str("oauth2/@me"),
-            Self::GetMyUser => f.write_str("users/@me"),
-            Self::GetOpenidConnectUserinfo => f.write_str("oauth2/userinfo"),
+            Self::GetMyOauth2Application => {
+                f.write_str("/")?;
+                f.write_str("oauth2/applications/@me")
+            },
+            Self::GetMyOauth2Authorization => {
+                f.write_str("/")?;
+                f.write_str("oauth2/@me")
+            },
+            Self::GetMyUser => {
+                f.write_str("/")?;
+                f.write_str("users/@me")
+            },
+            Self::GetOpenidConnectUserinfo => {
+                f.write_str("/")?;
+                f.write_str("oauth2/userinfo")
+            },
             Self::GetOriginalWebhookMessage {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
                 Display::fmt(webhook_token, f)?;
                 f.write_str("/messages/@original")
             },
-            Self::GetPublicKeys => f.write_str("oauth2/keys"),
+            Self::GetPublicKeys => {
+                f.write_str("/")?;
+                f.write_str("oauth2/keys")
+            },
             Self::GetSelfVoiceState {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/voice-states/@me")
             },
             Self::GetSkuSubscription {sku_id, subscription_id} => {
+                f.write_str("/")?;
                 f.write_str("skus/")?;
                 Display::fmt(sku_id, f)?;
                 f.write_str("/subscriptions/")?;
                 Display::fmt(subscription_id, f)
             },
             Self::GetSkuSubscriptions {sku_id} => {
+                f.write_str("/")?;
                 f.write_str("skus/")?;
                 Display::fmt(sku_id, f)?;
                 f.write_str("/subscriptions")
             },
-            Self::GetSoundboardDefaultSounds => f.write_str("soundboard-default-sounds"),
+            Self::GetSoundboardDefaultSounds => {
+                f.write_str("/")?;
+                f.write_str("soundboard-default-sounds")
+            },
             Self::GetStageInstance {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("stage-instances/")?;
                 Display::fmt(channel_id, f)
             },
             Self::GetSticker {sticker_id} => {
+                f.write_str("/")?;
                 f.write_str("stickers/")?;
                 Display::fmt(sticker_id, f)
             },
             Self::GetStickerPack {pack_id} => {
+                f.write_str("/")?;
                 f.write_str("sticker-packs/")?;
                 Display::fmt(pack_id, f)
             },
             Self::GetThreadMember {channel_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/thread-members/")?;
                 Display::fmt(user_id, f)
             },
             Self::GetUser {user_id} => {
+                f.write_str("/")?;
                 f.write_str("users/")?;
                 Display::fmt(user_id, f)
             },
             Self::GetVoiceState {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/voice-states/")?;
                 Display::fmt(user_id, f)
             },
             Self::GetWebhook {webhook_id} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)
             },
             Self::GetWebhookByToken {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
                 Display::fmt(webhook_token, f)
             },
             Self::GetWebhookMessage {webhook_id, webhook_token, message_id} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
@@ -1919,68 +2101,82 @@ impl Display for Route<'_> {
                 Display::fmt(message_id, f)
             },
             Self::GuildRoleMemberCounts {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/roles/member-counts")
             },
             Self::GuildSearch {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/messages/search")
             },
             Self::InviteResolve {code} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)
             },
             Self::InviteRevoke {code} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)
             },
             Self::JoinThread {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/thread-members/@me")
             },
             Self::LeaveGuild {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("users/@me/guilds/")?;
                 Display::fmt(guild_id, f)
             },
             Self::LeaveLobby {lobby_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/members/@me")
             },
             Self::LeaveThread {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/thread-members/@me")
             },
             Self::ListApplicationCommands {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/commands")
             },
             Self::ListApplicationEmojis {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/emojis")
             },
             Self::ListAutoModerationRules {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/auto-moderation/rules")
             },
             Self::ListChannelInvites {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/invites")
             },
             Self::ListChannelWebhooks {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/webhooks")
             },
             Self::ListGuildApplicationCommandPermissions {application_id, guild_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -1988,6 +2184,7 @@ impl Display for Route<'_> {
                 f.write_str("/commands/permissions")
             },
             Self::ListGuildApplicationCommands {application_id, guild_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -1995,46 +2192,55 @@ impl Display for Route<'_> {
                 f.write_str("/commands")
             },
             Self::ListGuildAuditLogEntries {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/audit-logs")
             },
             Self::ListGuildBans {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/bans")
             },
             Self::ListGuildChannels {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/channels")
             },
             Self::ListGuildEmojis {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/emojis")
             },
             Self::ListGuildIntegrations {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/integrations")
             },
             Self::ListGuildInvites {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/invites")
             },
             Self::ListGuildMembers {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members")
             },
             Self::ListGuildRoles {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/roles")
             },
             Self::ListGuildScheduledEventExceptionUsers {guild_id, guild_scheduled_event_id, guild_scheduled_event_exception_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
@@ -2044,6 +2250,7 @@ impl Display for Route<'_> {
                 f.write_str("/users")
             },
             Self::ListGuildScheduledEventUsers {guild_id, guild_scheduled_event_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
@@ -2051,31 +2258,37 @@ impl Display for Route<'_> {
                 f.write_str("/users")
             },
             Self::ListGuildScheduledEvents {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events")
             },
             Self::ListGuildSoundboardSounds {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/soundboard-sounds")
             },
             Self::ListGuildStickers {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/stickers")
             },
             Self::ListGuildTemplates {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/templates")
             },
             Self::ListGuildVoiceRegions {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/regions")
             },
             Self::ListMessageReactionsByEmoji {channel_id, message_id, emoji_name} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
@@ -2084,40 +2297,59 @@ impl Display for Route<'_> {
                 Display::fmt(emoji_name, f)
             },
             Self::ListMessages {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages")
             },
-            Self::ListMyConnections => f.write_str("users/@me/connections"),
-            Self::ListMyGuilds => f.write_str("users/@me/guilds"),
+            Self::ListMyConnections => {
+                f.write_str("/")?;
+                f.write_str("users/@me/connections")
+            },
+            Self::ListMyGuilds => {
+                f.write_str("/")?;
+                f.write_str("users/@me/guilds")
+            },
             Self::ListMyPrivateArchivedThreads {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/users/@me/threads/archived/private")
             },
             Self::ListPins {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/pins")
             },
             Self::ListPrivateArchivedThreads {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/threads/archived/private")
             },
             Self::ListPublicArchivedThreads {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/threads/archived/public")
             },
-            Self::ListStickerPacks => f.write_str("sticker-packs"),
+            Self::ListStickerPacks => {
+                f.write_str("/")?;
+                f.write_str("sticker-packs")
+            },
             Self::ListThreadMembers {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/thread-members")
             },
-            Self::ListVoiceRegions => f.write_str("voice/regions"),
+            Self::ListVoiceRegions => {
+                f.write_str("/")?;
+                f.write_str("voice/regions")
+            },
             Self::PollExpire {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/polls/")?;
@@ -2125,43 +2357,51 @@ impl Display for Route<'_> {
                 f.write_str("/expire")
             },
             Self::PreviewPruneGuild {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/prune")
             },
             Self::PruneGuild {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/prune")
             },
             Self::PutGuildsOnboarding {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/onboarding")
             },
             Self::RemoveInviteTargetUser {code, user_id} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)?;
                 f.write_str("/target-users/")?;
                 Display::fmt(user_id, f)
             },
             Self::SearchGuildMembers {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members/search")
             },
             Self::SendSoundboardSound {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/send-soundboard-sound")
             },
             Self::SetChannelPermissionOverwrite {channel_id, overwrite_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/permissions/")?;
                 Display::fmt(overwrite_id, f)
             },
             Self::SetGuildApplicationCommandPermissions {application_id, guild_id, command_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -2171,68 +2411,81 @@ impl Display for Route<'_> {
                 f.write_str("/permissions")
             },
             Self::SyncGuildTemplate {guild_id, code} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/templates/")?;
                 Display::fmt(code, f)
             },
             Self::ThreadSearch {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/threads/search")
             },
             Self::TriggerTypingIndicator {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/typing")
             },
             Self::UnbanUserFromGuild {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/bans/")?;
                 Display::fmt(user_id, f)
             },
             Self::UpdateApplication {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)
             },
             Self::UpdateApplicationCommand {application_id, command_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/commands/")?;
                 Display::fmt(command_id, f)
             },
             Self::UpdateApplicationEmoji {application_id, emoji_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/emojis/")?;
                 Display::fmt(emoji_id, f)
             },
             Self::UpdateApplicationRoleConnectionsMetadata {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/role-connections/metadata")
             },
             Self::UpdateApplicationUserRoleConnection {application_id} => {
+                f.write_str("/")?;
                 f.write_str("users/@me/applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/role-connection")
             },
             Self::UpdateAutoModerationRule {guild_id, rule_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/auto-moderation/rules/")?;
                 Display::fmt(rule_id, f)
             },
             Self::UpdateChannel {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)
             },
             Self::UpdateGuild {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)
             },
             Self::UpdateGuildApplicationCommand {application_id, guild_id, command_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/guilds/")?;
@@ -2241,35 +2494,41 @@ impl Display for Route<'_> {
                 Display::fmt(command_id, f)
             },
             Self::UpdateGuildEmoji {guild_id, emoji_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/emojis/")?;
                 Display::fmt(emoji_id, f)
             },
             Self::UpdateGuildIncidentActions {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/incident-actions")
             },
             Self::UpdateGuildMember {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members/")?;
                 Display::fmt(user_id, f)
             },
             Self::UpdateGuildRole {guild_id, role_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/roles/")?;
                 Display::fmt(role_id, f)
             },
             Self::UpdateGuildScheduledEvent {guild_id, guild_scheduled_event_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
                 Display::fmt(guild_scheduled_event_id, f)
             },
             Self::UpdateGuildScheduledEventException {guild_id, guild_scheduled_event_id, exception_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/scheduled-events/")?;
@@ -2278,39 +2537,46 @@ impl Display for Route<'_> {
                 Display::fmt(exception_id, f)
             },
             Self::UpdateGuildSoundboardSound {guild_id, sound_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/soundboard-sounds/")?;
                 Display::fmt(sound_id, f)
             },
             Self::UpdateGuildSticker {guild_id, sticker_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/stickers/")?;
                 Display::fmt(sticker_id, f)
             },
             Self::UpdateGuildTemplate {guild_id, code} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/templates/")?;
                 Display::fmt(code, f)
             },
             Self::UpdateGuildWelcomeScreen {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/welcome-screen")
             },
             Self::UpdateGuildWidgetSettings {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/widget")
             },
             Self::UpdateInviteTargetUsers {code} => {
+                f.write_str("/")?;
                 f.write_str("invites/")?;
                 Display::fmt(code, f)?;
                 f.write_str("/target-users")
             },
             Self::UpdateLobbyMessageExternalModerationMetadata {lobby_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("lobbies/")?;
                 Display::fmt(lobby_id, f)?;
                 f.write_str("/messages/")?;
@@ -2318,19 +2584,28 @@ impl Display for Route<'_> {
                 f.write_str("/moderation-metadata")
             },
             Self::UpdateMessage {channel_id, message_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/messages/")?;
                 Display::fmt(message_id, f)
             },
-            Self::UpdateMyApplication => f.write_str("applications/@me"),
+            Self::UpdateMyApplication => {
+                f.write_str("/")?;
+                f.write_str("applications/@me")
+            },
             Self::UpdateMyGuildMember {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/members/@me")
             },
-            Self::UpdateMyUser => f.write_str("users/@me"),
+            Self::UpdateMyUser => {
+                f.write_str("/")?;
+                f.write_str("users/@me")
+            },
             Self::UpdateOriginalWebhookMessage {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
@@ -2338,36 +2613,43 @@ impl Display for Route<'_> {
                 f.write_str("/messages/@original")
             },
             Self::UpdateSelfVoiceState {guild_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/voice-states/@me")
             },
             Self::UpdateStageInstance {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("stage-instances/")?;
                 Display::fmt(channel_id, f)
             },
             Self::UpdateVoiceChannelStatus {channel_id} => {
+                f.write_str("/")?;
                 f.write_str("channels/")?;
                 Display::fmt(channel_id, f)?;
                 f.write_str("/voice-status")
             },
             Self::UpdateVoiceState {guild_id, user_id} => {
+                f.write_str("/")?;
                 f.write_str("guilds/")?;
                 Display::fmt(guild_id, f)?;
                 f.write_str("/voice-states/")?;
                 Display::fmt(user_id, f)
             },
             Self::UpdateWebhook {webhook_id} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)
             },
             Self::UpdateWebhookByToken {webhook_id, webhook_token} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
                 Display::fmt(webhook_token, f)
             },
             Self::UpdateWebhookMessage {webhook_id, webhook_token, message_id} => {
+                f.write_str("/")?;
                 f.write_str("webhooks/")?;
                 Display::fmt(webhook_id, f)?;
                 f.write_str("/")?;
@@ -2376,6 +2658,7 @@ impl Display for Route<'_> {
                 Display::fmt(message_id, f)
             },
             Self::UploadApplicationAttachment {application_id} => {
+                f.write_str("/")?;
                 f.write_str("applications/")?;
                 Display::fmt(application_id, f)?;
                 f.write_str("/attachment")

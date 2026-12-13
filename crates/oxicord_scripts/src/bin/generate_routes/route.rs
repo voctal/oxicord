@@ -123,7 +123,7 @@ pub(super) fn sort_by_name(routes: &mut [Route]) {
 }
 
 fn path_parts(path: &str) -> Result<Vec<PathPart>, &'static str> {
-    let mut parts = Vec::new();
+    let mut parts = vec![PathPart::Literal("/".to_owned())];
     let mut rest = path.trim_start_matches('/');
 
     while let Some(start) = rest.find('{') {
@@ -146,7 +146,7 @@ fn path_parts(path: &str) -> Result<Vec<PathPart>, &'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{PathPart, Route};
+    use super::Route;
 
     #[test]
     fn renders_a_multi_part_path_as_a_result() {
@@ -158,14 +158,13 @@ mod tests {
                 name: "channel_id".to_owned(),
                 kind: "ChannelId".to_owned(),
             }],
-            path_parts: vec![
-                PathPart::Literal("channels/".to_owned()),
-                PathPart::Field("channel_id".to_owned()),
-                PathPart::Literal("/messages".to_owned()),
-            ],
+            path_parts: super::path_parts("/channels/{channel_id}/messages").unwrap(),
         };
 
         let arm = route.render_display_arm();
+        assert!(arm.starts_with(
+            "            Self::GetChannelMessage {channel_id} => {\n                f.write_str(\"/\")?;"
+        ));
         assert!(arm.contains("Display::fmt(channel_id, f)?;"));
         assert!(arm.ends_with("f.write_str(\"/messages\")\n            },\n"));
     }
