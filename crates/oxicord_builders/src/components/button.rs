@@ -190,7 +190,7 @@ impl ButtonBuilder {
     /// Build the component.
     pub fn build(self) -> ApiButtonComponent {
         ApiButtonComponent {
-            component_type: ComponentType::Button,
+            kind: ComponentType::Button,
             id: self.id,
             style: self.style,
             label: self.label,

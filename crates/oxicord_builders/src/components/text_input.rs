@@ -110,7 +110,7 @@ impl TextInputBuilder {
     /// Builds the `ApiTextInputComponent`.
     pub fn build(self) -> ApiTextInputComponent {
         ApiTextInputComponent {
-            component_type: ComponentType::TextInput,
+            kind: ComponentType::TextInput,
             id: self.id,
             custom_id: self.custom_id,
             style: self.style,

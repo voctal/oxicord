@@ -51,7 +51,7 @@ impl FileBuilder {
 
     pub fn build(self) -> ApiFileComponent {
         ApiFileComponent {
-            component_type: ComponentType::File,
+            kind: ComponentType::File,
             id: self.id,
             file: ApiUnfurledMediaItem {
                 url: self.url,

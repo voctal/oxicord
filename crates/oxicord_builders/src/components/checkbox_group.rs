@@ -128,7 +128,7 @@ impl CheckboxGroupBuilder {
 
     pub fn build(self) -> ApiCheckboxGroupComponent {
         ApiCheckboxGroupComponent {
-            component_type: ComponentType::CheckboxGroup,
+            kind: ComponentType::CheckboxGroup,
             id: self.id,
             custom_id: self.custom_id,
             options: self.options,

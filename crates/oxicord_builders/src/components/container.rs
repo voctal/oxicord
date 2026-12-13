@@ -100,7 +100,7 @@ impl ContainerBuilder {
     /// Build the component.
     pub fn build(self) -> ApiContainerComponent {
         ApiContainerComponent {
-            component_type: ComponentType::Container,
+            kind: ComponentType::Container,
             id: self.id,
             accent_color: if self.accent_color.is_none() {
                 None

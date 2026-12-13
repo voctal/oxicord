@@ -85,7 +85,7 @@ impl MediaGalleryBuilder {
 
     pub fn build(self) -> ApiMediaGalleryComponent {
         ApiMediaGalleryComponent {
-            component_type: ComponentType::MediaGallery,
+            kind: ComponentType::MediaGallery,
             id: self.id,
             items: self.items,
         }

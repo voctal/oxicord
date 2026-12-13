@@ -167,7 +167,7 @@ impl ChannelSelectBuilder {
     /// Build the component.
     pub fn build(self) -> ApiChannelSelectComponent {
         ApiChannelSelectComponent {
-            component_type: ComponentType::ChannelSelect,
+            kind: ComponentType::ChannelSelect,
             id: self.id,
             custom_id: self.custom_id,
             channel_types: self.channel_types,

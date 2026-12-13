@@ -51,7 +51,7 @@ impl CheckboxBuilder {
 
     pub fn build(self) -> ApiCheckboxComponent {
         ApiCheckboxComponent {
-            component_type: ComponentType::Checkbox,
+            kind: ComponentType::Checkbox,
             id: self.id,
             custom_id: self.custom_id,
             default: self.default,

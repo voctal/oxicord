@@ -9,3 +9,11 @@ pub mod guild;
 pub mod user;
 
 pub use generated::routes;
+
+use crate::v10::routes::Route;
+
+impl From<Route<'_>> for String {
+    fn from(value: Route) -> Self {
+        value.to_string()
+    }
+}

@@ -150,7 +150,7 @@ impl UserSelectBuilder {
     /// Build the component.
     pub fn build(self) -> ApiUserSelectComponent {
         ApiUserSelectComponent {
-            component_type: ComponentType::UserSelect,
+            kind: ComponentType::UserSelect,
             id: self.id,
             custom_id: self.custom_id,
             placeholder: self.placeholder,

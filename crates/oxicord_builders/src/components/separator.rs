@@ -60,7 +60,7 @@ impl SeparatorBuilder {
     /// Build the component.
     pub fn build(self) -> ApiSeparatorComponent {
         ApiSeparatorComponent {
-            component_type: ComponentType::Separator,
+            kind: ComponentType::Separator,
             id: self.id,
             divider: self.divider,
             spacing: self.spacing,
