@@ -1,0 +1,21 @@
+//! AUTO-GENERATED, DO NOT EDIT MANUALLY
+
+use std::fmt::{Display, Formatter, Result as FmtResult};
+
+use oxicord_snowflake::*;
+
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+#[non_exhaustive]
+pub enum Route{{route_lifetime}} {
+{{route_variants}}
+}
+
+impl Display for Route{{display_lifetime}} {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        match self {
+{{display_arms}}
+        }
+    }
+}
+
+{{queries}}

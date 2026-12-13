@@ -11,6 +11,7 @@ edition.workspace = true
 [dependencies]
 oxicord_snowflake.workspace = true
 
+reqwest = { version = "0.12", features = ["blocking"] }
 heck = "0.5.0"
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
