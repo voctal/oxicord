@@ -18,6 +18,10 @@ pub struct SkuMarker;
 pub struct AchievementMarker;
 pub struct TeamMarker;
 pub struct AnyMarker;
+pub struct EntitlementMarker;
+pub struct LobbyMarker;
+pub struct CommandMarker;
+pub struct IntegrationMarker;
 
 pub type ApplicationId = Id<ApplicationMarker>;
 pub type AttachmentId = Id<AttachmentMarker>;
@@ -37,3 +41,7 @@ pub type SkuId = Id<SkuMarker>;
 pub type AchievementId = Id<AchievementMarker>;
 pub type TeamId = Id<TeamMarker>;
 pub type AnyId = Id<AnyMarker>;
+pub type EntitlementId = Id<EntitlementMarker>;
+pub type LobbyId = Id<LobbyMarker>;
+pub type CommandId = Id<CommandMarker>;
+pub type IntegrationId = Id<IntegrationMarker>;
