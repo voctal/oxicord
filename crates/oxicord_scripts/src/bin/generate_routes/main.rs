@@ -77,7 +77,7 @@ fn generate(spec: &OpenApiSpec) -> Result<GeneratedRoutes, Box<dyn Error>> {
 }
 
 const INPUT_FILE: &str = "discord_openapi_spec.json";
-const OUTPUT_FILE: &str = "crates/oxicord_api_types/src/v10/routes.rs";
+const OUTPUT_FILE: &str = "crates/oxicord_api_types/src/v10/generated/routes.rs";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let raw = fs::read_to_string(INPUT_FILE)?;
