@@ -1024,12 +1024,18 @@ dependencies = [
 [[package]]
 name = "oxicord"
 version = "0.1.0"
+dependencies = [
+ "oxicord_api_types",
+ "oxicord_rest",
+ "oxicord_snowflake",
+]
 
 [[package]]
 name = "oxicord_api_types"
 version = "0.1.0"
 dependencies = [
  "bitflags",
+ "jiff",
  "oxicord_macros",
  "oxicord_snowflake",
  "serde",

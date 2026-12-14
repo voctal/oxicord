@@ -12,6 +12,7 @@ description = "Rust crate to interact with the Discord API"
 edition = "2024"
 
 [workspace.dependencies]
+oxicord = { path = "./crates/oxicord", version = "0.1.0" }
 oxicord_api_types = { path = "./crates/oxicord_api_types", version = "0.1.0" }
 oxicord_builders = { path = "./crates/oxicord_builders", version = "0.1.0" }
 oxicord_formatters = { path = "./crates/oxicord_formatters", version = "0.1.0" }
@@ -22,6 +23,7 @@ oxicord_macros = { path = "./crates/oxicord_macros", version = "0.1.0" }
 oxicord_rest = { path = "./crates/oxicord_rest", version = "0.1.0" }
 oxicord_cdn = { path = "./crates/oxicord_cdn", version = "0.1.0" }
 
+jiff = { version = "1.1.1", features = ["serde"] }
 serde = "1.0.229"
 serde_json = "1.0.151"
 serde_repr = "0.1"

@@ -1,9 +1,7 @@
 //! Gateway types.
 
 use crate::v10::{guild::ApiUnavailableGuild, user::ApiUser};
-use oxicord_macros::{
-    discord_bitflags, discord_enum, discord_str_enum, discord_type,
-};
+use oxicord_macros::{discord_bitflags, discord_enum, discord_str_enum, discord_type};
 use oxicord_snowflake::{ApplicationId, ChannelId, EmojiId, GuildId, UserId};
 use serde::Serialize;
 
