@@ -6,7 +6,7 @@ use std::{
 
 use tokio::time::{Instant, sleep_until};
 
-use super::{IdentifyQueue, IdentifyRequest, IDENTIFY_INTERVAL};
+use super::{IDENTIFY_INTERVAL, IdentifyQueue, IdentifyRequest};
 use crate::{BoxError, BoxFuture};
 
 type Bucket = Arc<tokio::sync::Mutex<Instant>>;
