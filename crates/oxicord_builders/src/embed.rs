@@ -168,12 +168,7 @@ impl EmbedBuilder {
     }
 
     /// Adds a field from its individual properties.
-    pub fn field_from_parts(
-        mut self,
-        name: String,
-        value: String,
-        inline: Option<bool>,
-    ) -> Self {
+    pub fn field_from_parts(mut self, name: String, value: String, inline: Option<bool>) -> Self {
         self.fields
             .get_or_insert_with(Vec::new)
             .push(ApiEmbedField {
