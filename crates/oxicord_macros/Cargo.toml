@@ -17,4 +17,5 @@ quote = "1.0.47"
 syn = { version = "3.0.3", features = ["full"] }
 
 [dev-dependencies]
-serde.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true

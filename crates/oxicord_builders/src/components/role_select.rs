@@ -158,7 +158,7 @@ impl RoleSelectBuilder {
                 v.into_iter()
                     .map(|id| ApiSelectDefaultValue {
                         id: id.cast(),
-                        id_type: SelectDefaultValueType::Role,
+                        kind: SelectDefaultValueType::Role,
                     })
                     .collect()
             }),

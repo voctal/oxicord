@@ -12,7 +12,7 @@
 Library to connect to the Discord gateway.
 Uses [tokio-tungstenite](https://crates.io/crates/tokio-tungstenite) for the websocket.
 
-Most types (opcodes, intents, close codes, commands...) are in `oxicord_api_types`.
+Most types (opcodes, intents, close codes, commands...) are in `oxicord_api_types` (with its `gateway` feature enabled).
 
 ### Connect and process gateway events
 
@@ -29,7 +29,7 @@ let bot_info: ApiGatewayBotInfo = rest
     .expect("failed to fetch bot info");
 
 // Create the gateway
-let intents = GatewayIntents::Guilds | GatewayIntents::GuildMessages;
+let intents = GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES;
 let mut gateway = GatewayBuilder::new(token, intents)
     .bot_info(&bot_info)
     .build()
@@ -66,7 +66,7 @@ for shard in gateway.shards() {
 
 ### Send commands
 
-You can use a shard sender to send gateway commands. This example requests all members of a guild. You need the `GuildMembers` intent.
+You can use a shard sender to send gateway commands. This example requests all members of a guild. You need the `GUILD_MEMBERS` intent.
 Discord returns the members in `GUILD_MEMBERS_CHUNK` dispatches.
 
 ```rust

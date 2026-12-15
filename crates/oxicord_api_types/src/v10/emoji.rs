@@ -1,17 +1,20 @@
+//! Emoji types.
+
 use oxicord_macros::discord_type;
 use oxicord_snowflake::EmojiId;
 
-/// A partial emoji, used in some components.
+/// A partial emoji, used in components, reactions and onboarding prompts.
 ///
-/// `id` is None for unicode emojis, and
-/// `name` can be None for custom emojis.
+/// `id` is `None` for unicode emojis, and
+/// `name` can be `None` for custom emojis.
+///
+/// See <https://docs.discord.com/developers/resources/emoji#emoji-object>
 #[discord_type]
-pub struct ApiMessageComponentEmoji {
-    /// Emoji id
+pub struct ApiPartialEmoji {
+    /// Emoji id.
     pub id: Option<EmojiId>,
-    /// Emoji name
+    /// Emoji name.
     pub name: Option<String>,
-    /// Whether this emoji is animated
-    #[serde(default)]
+    /// Whether this emoji is animated.
     pub animated: Option<bool>,
 }

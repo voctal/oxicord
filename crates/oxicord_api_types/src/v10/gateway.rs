@@ -1,11 +1,14 @@
-//! Gateway types.
+//! Gateway types, behind the `gateway` feature.
 
-use crate::v10::{guild::ApiUnavailableGuild, user::ApiUser};
+use crate::v10::{
+    guild::ApiUnavailableGuild,
+    user::{ApiUser, PresenceStatus},
+};
 use oxicord_macros::{discord_bitflags, discord_enum, discord_str_enum, discord_type};
 use oxicord_snowflake::{ApplicationId, ChannelId, EmojiId, GuildId, UserId};
 use serde::Serialize;
 
-/// <https://discord.com/developers/docs/topics/opcodes-and-status-codes#gateway-gateway-opcodes>
+/// See <https://docs.discord.com/developers/topics/opcodes-and-status-codes#gateway-gateway-opcodes>
 #[discord_enum(u8)]
 pub enum GatewayOpcode {
     /// An event was dispatched.
@@ -62,9 +65,9 @@ pub enum GatewayOpcode {
     RequestChannelInfo = 43,
 }
 
-/// <https://discord.com/developers/docs/topics/opcodes-and-status-codes#gateway-gateway-close-event-codes>
+/// See <https://docs.discord.com/developers/topics/opcodes-and-status-codes#gateway-gateway-close-event-codes>
 #[discord_enum(u16)]
-pub enum GatewayCloseCodes {
+pub enum GatewayCloseCode {
     /// We're not sure what went wrong. Try reconnecting?
     ///
     /// Should reconnect: true
@@ -126,7 +129,7 @@ pub enum GatewayCloseCodes {
     /// You sent an invalid version for the gateway.
     ///
     /// Should reconnect: false
-    InvalidAPIVersion = 4_012,
+    InvalidApiVersion = 4_012,
     /// You sent an invalid intent for a Gateway Intent. You may have incorrectly calculated the bitwise value.
     ///
     /// See <https://docs.discord.com/developers/events/gateway#gateway-intents>
@@ -144,7 +147,7 @@ pub enum GatewayCloseCodes {
     DisallowedIntents = 4_014,
 }
 
-impl GatewayCloseCodes {
+impl GatewayCloseCode {
     /// Whether the client may open a new connection after this close code.
     ///
     /// Unknown codes are considered recoverable.
@@ -154,7 +157,7 @@ impl GatewayCloseCodes {
             Self::AuthenticationFailed
                 | Self::InvalidShard
                 | Self::ShardingRequired
-                | Self::InvalidAPIVersion
+                | Self::InvalidApiVersion
                 | Self::InvalidIntents
                 | Self::DisallowedIntents
         )
@@ -179,7 +182,7 @@ impl GatewayCloseCodes {
             Self::SessionTimedOut => "session timed out",
             Self::InvalidShard => "invalid shard",
             Self::ShardingRequired => "sharding required",
-            Self::InvalidAPIVersion => "invalid API version",
+            Self::InvalidApiVersion => "invalid API version",
             Self::InvalidIntents => "invalid intents",
             Self::DisallowedIntents => "disallowed intents (enable them in the developer portal)",
             Self::Unknown(_) => "unknown close code",
@@ -189,19 +192,19 @@ impl GatewayCloseCodes {
 
 /// The payload structure shared by every gateway event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#payload-structure>
+/// See <https://docs.discord.com/developers/events/gateway-events#payload-structure>
 #[discord_type]
 pub struct GatewayPayload {
     /// Gateway opcode, which indicates the payload type.
     pub op: GatewayOpcode,
     /// Event data.
-    #[serde(default)]
+    #[nullable]
     pub d: Option<serde_json::Value>,
     /// Sequence number of event used for resuming sessions and heartbeating.
-    #[serde(default)]
+    #[nullable]
     pub s: Option<u64>,
     /// Event name.
-    #[serde(default)]
+    #[nullable]
     pub t: Option<String>,
 }
 
@@ -231,13 +234,13 @@ mod protocol_tests {
 
     #[test]
     fn close_code_policy() {
-        assert!(!GatewayCloseCodes::AuthenticationFailed.can_reconnect());
-        assert!(!GatewayCloseCodes::DisallowedIntents.can_reconnect());
-        assert!(GatewayCloseCodes::UnknownError.can_resume());
-        assert!(GatewayCloseCodes::InvalidSeq.can_reconnect());
-        assert!(!GatewayCloseCodes::InvalidSeq.can_resume());
-        assert!(!GatewayCloseCodes::SessionTimedOut.can_resume());
-        assert!(GatewayCloseCodes::from(4999).can_resume());
+        assert!(!GatewayCloseCode::AuthenticationFailed.can_reconnect());
+        assert!(!GatewayCloseCode::DisallowedIntents.can_reconnect());
+        assert!(GatewayCloseCode::UnknownError.can_resume());
+        assert!(GatewayCloseCode::InvalidSeq.can_reconnect());
+        assert!(!GatewayCloseCode::InvalidSeq.can_resume());
+        assert!(!GatewayCloseCode::SessionTimedOut.can_resume());
+        assert!(GatewayCloseCode::from(4999).can_resume());
     }
 
     #[test]
@@ -259,7 +262,7 @@ mod protocol_tests {
 discord_bitflags! {
     /// Gateway capabilities.
     ///
-    /// <https://docs.discord.com/developers/events/gateway-events#identify-gateway-capabilities>
+    /// See <https://docs.discord.com/developers/events/gateway-events#identify-gateway-capabilities>
     pub struct GatewayCapabilities: u64 {
         /// Opts the client into receiving obfuscated channel metadata over the Gateway for channels it can't view.
         const CHANNEL_OBFUSCATION = 1 << 15;
@@ -269,40 +272,40 @@ discord_bitflags! {
 discord_bitflags! {
     /// Gateway intents.
     ///
-    /// <https://discord.com/developers/docs/topics/gateway#list-of-intents>
+    /// See <https://docs.discord.com/developers/events/gateway#list-of-intents>
     pub struct GatewayIntents: u64 {
-        const Guilds = 1 << 0;
+        const GUILDS = 1 << 0;
         /// Privileged.
-        const GuildMembers = 1 << 1;
-        const GuildModeration = 1 << 2;
-        const GuildExpressions = 1 << 3;
-        const GuildIntegrations = 1 << 4;
-        const GuildWebhooks = 1 << 5;
-        const GuildInvites = 1 << 6;
-        const GuildVoiceStates = 1 << 7;
+        const GUILD_MEMBERS = 1 << 1;
+        const GUILD_MODERATION = 1 << 2;
+        const GUILD_EXPRESSIONS = 1 << 3;
+        const GUILD_INTEGRATIONS = 1 << 4;
+        const GUILD_WEBHOOKS = 1 << 5;
+        const GUILD_INVITES = 1 << 6;
+        const GUILD_VOICE_STATES = 1 << 7;
         /// Privileged.
-        const GuildPresences = 1 << 8;
-        const GuildMessages = 1 << 9;
-        const GuildMessageReactions = 1 << 10;
-        const GuildMessageTyping = 1 << 11;
-        const DirectMessages = 1 << 12;
-        const DirectMessageReactions = 1 << 13;
-        const DirectMessageTyping = 1 << 14;
+        const GUILD_PRESENCES = 1 << 8;
+        const GUILD_MESSAGES = 1 << 9;
+        const GUILD_MESSAGE_REACTIONS = 1 << 10;
+        const GUILD_MESSAGE_TYPING = 1 << 11;
+        const DIRECT_MESSAGES = 1 << 12;
+        const DIRECT_MESSAGE_REACTIONS = 1 << 13;
+        const DIRECT_MESSAGE_TYPING = 1 << 14;
         /// Privileged.
-        const MessageContent = 1 << 15;
-        const GuildScheduledEvents = 1 << 16;
-        const AutoModerationConfiguration = 1 << 20;
-        const AutoModerationExecution = 1 << 21;
-        const GuildMessagePolls = 1 << 24;
-        const DirectMessagePolls = 1 << 25;
+        const MESSAGE_CONTENT = 1 << 15;
+        const GUILD_SCHEDULED_EVENTS = 1 << 16;
+        const AUTO_MODERATION_CONFIGURATION = 1 << 20;
+        const AUTO_MODERATION_EXECUTION = 1 << 21;
+        const GUILD_MESSAGE_POLLS = 1 << 24;
+        const DIRECT_MESSAGE_POLLS = 1 << 25;
     }
 }
 
 impl GatewayIntents {
     /// Intents that must be enabled in the developer portal before they can be used.
-    pub const PRIVILEGED: Self = Self::GuildMembers
-        .union(Self::GuildPresences)
-        .union(Self::MessageContent);
+    pub const PRIVILEGED: Self = Self::GUILD_MEMBERS
+        .union(Self::GUILD_PRESENCES)
+        .union(Self::MESSAGE_CONTENT);
 
     /// Every intent that is not privileged.
     pub const NON_PRIVILEGED: Self = Self::all().difference(Self::PRIVILEGED);
@@ -314,45 +317,34 @@ mod intents_tests {
 
     #[test]
     fn privileged_split() {
-        assert!(GatewayIntents::PRIVILEGED.contains(GatewayIntents::MessageContent));
-        assert!(!GatewayIntents::NON_PRIVILEGED.contains(GatewayIntents::MessageContent));
-        assert!(GatewayIntents::NON_PRIVILEGED.contains(GatewayIntents::Guilds));
+        assert!(GatewayIntents::PRIVILEGED.contains(GatewayIntents::MESSAGE_CONTENT));
+        assert!(!GatewayIntents::NON_PRIVILEGED.contains(GatewayIntents::MESSAGE_CONTENT));
+        assert!(GatewayIntents::NON_PRIVILEGED.contains(GatewayIntents::GUILDS));
     }
 
     #[test]
     fn serializes_as_number() {
-        let intents = GatewayIntents::Guilds | GatewayIntents::GuildModeration;
+        let intents = GatewayIntents::GUILDS | GatewayIntents::GUILD_MODERATION;
         assert_eq!(serde_json::to_string(&intents).unwrap(), "5");
     }
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#update-presence-status-types>
-#[discord_str_enum]
-pub enum GatewayPresenceStatus {
-    Online,
-    Dnd,
-    Idle,
-    Invisible,
-    Offline,
-}
-
-/// The `d` payload of an `Update Presence` (opcode 3) gateway event.
-///
-/// <https://discord.com/developers/docs/events/gateway-events#update-presence>
+/// See <https://docs.discord.com/developers/events/gateway-events#update-presence>
 #[discord_type]
 pub struct GatewayUpdatePresence {
     /// Unix time (in milliseconds) of when the client went idle, or `None` if the client is not idle.
+    #[nullable]
     pub since: Option<u64>,
     /// The user's activities.
     pub activities: Vec<GatewayActivity>,
     /// The user's new status.
-    pub status: GatewayPresenceStatus,
+    pub status: PresenceStatus,
     /// Whether or not the client is afk.
     pub afk: bool,
 }
 
 impl GatewayUpdatePresence {
-    pub fn new(status: GatewayPresenceStatus) -> Self {
+    pub fn new(status: PresenceStatus) -> Self {
         Self {
             since: None,
             activities: Vec::new(),
@@ -371,7 +363,7 @@ impl GatewayCommand for GatewayUpdatePresence {
     const OPCODE: GatewayOpcode = GatewayOpcode::PresenceUpdate;
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#activity-object-activity-types>
+/// See <https://docs.discord.com/developers/events/gateway-events#activity-object-activity-types>
 #[discord_enum(u8)]
 pub enum GatewayActivityType {
     /// Playing `{name}`
@@ -388,7 +380,7 @@ pub enum GatewayActivityType {
     Competing = 5,
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#activity-object-status-display-types>
+/// See <https://docs.discord.com/developers/events/gateway-events#activity-object-status-display-types>
 #[discord_enum(u8)]
 pub enum GatewayActivityStatusDisplayType {
     Name = 0,
@@ -396,7 +388,7 @@ pub enum GatewayActivityStatusDisplayType {
     Details = 2,
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#activity-object>
+/// See <https://docs.discord.com/developers/events/gateway-events#activity-object>
 ///
 /// Bots can only set `name`, `type`, `state` and `url`.
 #[discord_type]
@@ -404,49 +396,34 @@ pub struct GatewayActivity {
     /// The activity's name.
     pub name: String,
     #[serde(rename = "type")]
-    pub activity_type: GatewayActivityType,
+    pub kind: GatewayActivityType,
     /// Stream URL, validated when the type is [`GatewayActivityType::Streaming`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
     /// Unix timestamp (in milliseconds) of when the activity was added to the user's session.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_at: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timestamps: Option<GatewayActivityTimestamps>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub application_id: Option<ApplicationId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status_display_type: Option<GatewayActivityStatusDisplayType>,
     /// What the player is currently doing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub details: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub details_url: Option<String>,
     /// The user's current party status, or the text of a custom status.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub emoji: Option<GatewayActivityEmoji>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub party: Option<GatewayActivityParty>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assets: Option<GatewayActivityAssets>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secrets: Option<GatewayActivitySecrets>,
     /// Whether the activity is an instanced game session.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flags: Option<GatewayActivityFlags>,
 }
 
 impl GatewayActivity {
-    pub fn new(activity_type: GatewayActivityType, name: impl Into<String>) -> Self {
+    pub fn new(kind: GatewayActivityType, name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
-            activity_type,
+            kind,
             url: None,
             created_at: None,
             timestamps: None,
@@ -495,69 +472,54 @@ impl GatewayActivity {
     }
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#activity-object-activity-timestamps>
+/// See <https://docs.discord.com/developers/events/gateway-events#activity-object-activity-timestamps>
 #[discord_type]
 pub struct GatewayActivityTimestamps {
     /// Unix time (in milliseconds) of when the activity started.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<u64>,
     /// Unix time (in milliseconds) of when the activity ends.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<u64>,
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#activity-object-activity-emoji>
+/// See <https://docs.discord.com/developers/events/gateway-events#activity-object-activity-emoji>
 #[discord_type]
 pub struct GatewayActivityEmoji {
     pub name: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<EmojiId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub animated: Option<bool>,
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#activity-object-activity-party>
+/// See <https://docs.discord.com/developers/events/gateway-events#activity-object-activity-party>
 #[discord_type]
 pub struct GatewayActivityParty {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     /// Current and maximum size of the party.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<(u32, u32)>,
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#activity-object-activity-assets>
+/// See <https://docs.discord.com/developers/events/gateway-events#activity-object-activity-assets>
 #[discord_type]
 pub struct GatewayActivityAssets {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub large_image: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub large_text: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub large_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub small_image: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub small_text: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub small_url: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub invite_cover_image: Option<String>,
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#activity-object-activity-secrets>
+/// See <https://docs.discord.com/developers/events/gateway-events#activity-object-activity-secrets>
 #[discord_type]
 pub struct GatewayActivitySecrets {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub join: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spectate: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none", rename = "match")]
+    #[serde(rename = "match")]
     pub match_secret: Option<String>,
 }
 
 discord_bitflags! {
-    /// <https://discord.com/developers/docs/events/gateway-events#activity-object-activity-flags>
+    /// See <https://docs.discord.com/developers/events/gateway-events#activity-object-activity-flags>
     pub struct GatewayActivityFlags: u64 {
         const INSTANCE = 1 << 0;
         const JOIN = 1 << 1;
@@ -577,7 +539,7 @@ mod presence_tests {
 
     #[test]
     fn presence_payload() {
-        let presence = GatewayUpdatePresence::new(GatewayPresenceStatus::Dnd)
+        let presence = GatewayUpdatePresence::new(PresenceStatus::Dnd)
             .with_activity(GatewayActivity::watching("the gateway"));
 
         assert_eq!(
@@ -588,14 +550,14 @@ mod presence_tests {
 
     #[test]
     fn unknown_status_is_preserved() {
-        let status: GatewayPresenceStatus = serde_json::from_str(r#""brb""#).unwrap();
-        assert_eq!(status, GatewayPresenceStatus::Unknown("brb".into()));
+        let status: PresenceStatus = serde_json::from_str(r#""brb""#).unwrap();
+        assert_eq!(status, PresenceStatus::Unknown("brb".into()));
     }
 }
 
 /// Response of `GET /gateway`.
 ///
-/// <https://discord.com/developers/docs/events/gateway#get-gateway>
+/// See <https://docs.discord.com/developers/events/gateway#get-gateway>
 #[discord_type]
 pub struct ApiGatewayInfo {
     /// WSS URL that can be used for connecting to the gateway.
@@ -604,7 +566,7 @@ pub struct ApiGatewayInfo {
 
 /// Response of `GET /gateway/bot`.
 ///
-/// <https://discord.com/developers/docs/events/gateway#get-gateway-bot>
+/// See <https://docs.discord.com/developers/events/gateway#get-gateway-bot>
 #[discord_type]
 pub struct ApiGatewayBotInfo {
     /// WSS URL that can be used for connecting to the gateway.
@@ -615,7 +577,7 @@ pub struct ApiGatewayBotInfo {
     pub session_start_limit: ApiGatewaySessionStartLimit,
 }
 
-/// <https://discord.com/developers/docs/events/gateway#session-start-limit-object>
+/// See <https://docs.discord.com/developers/events/gateway#session-start-limit-object>
 #[discord_type]
 pub struct ApiGatewaySessionStartLimit {
     /// Total number of session starts the current user is allowed.
@@ -646,7 +608,7 @@ mod bot_tests {
 
 /// The `d` payload of an `Identify` (opcode 2) gateway event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#identify>
+/// See <https://docs.discord.com/developers/events/gateway-events#identify>
 #[discord_type]
 pub struct GatewayIdentify {
     /// Authentication token.
@@ -654,21 +616,16 @@ pub struct GatewayIdentify {
     /// Connection properties.
     pub properties: GatewayIdentifyConnectionProperties,
     /// Whether this connection supports payload compression.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compress: Option<bool>,
     /// Total number of members where the gateway will stop sending offline members in the guild member list (50-250).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub large_threshold: Option<u8>,
     /// Used for guild sharding, as `(shard_id, num_shards)`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shard: Option<(u32, u32)>,
     /// Presence structure for the initial presence information.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub presence: Option<GatewayUpdatePresence>,
     /// Gateway intents you wish to receive.
     pub intents: GatewayIntents,
     /// Capabilities of the gateway client.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capabilities: Option<GatewayCapabilities>,
 }
 
@@ -676,7 +633,7 @@ impl GatewayCommand for GatewayIdentify {
     const OPCODE: GatewayOpcode = GatewayOpcode::Identify;
 }
 
-/// <https://discord.com/developers/docs/events/gateway-events#identify-identify-connection-properties>
+/// See <https://docs.discord.com/developers/events/gateway-events#identify-identify-connection-properties>
 #[discord_type]
 pub struct GatewayIdentifyConnectionProperties {
     /// Your operating system.
@@ -689,7 +646,7 @@ pub struct GatewayIdentifyConnectionProperties {
 
 /// The `d` payload of a `Resume` (opcode 6) gateway event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#resume>
+/// See <https://docs.discord.com/developers/events/gateway-events#resume>
 #[discord_type]
 pub struct GatewayResume {
     /// Session token.
@@ -707,7 +664,7 @@ impl GatewayCommand for GatewayResume {
 /// The `d` payload of a `Heartbeat` (opcode 1) gateway event: the last
 /// sequence number received, or `None` if there is none yet.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#heartbeat>
+/// See <https://docs.discord.com/developers/events/gateway-events#heartbeat>
 #[discord_type]
 #[serde(transparent)]
 pub struct GatewayHeartbeat(pub Option<u64>);
@@ -720,26 +677,21 @@ impl GatewayCommand for GatewayHeartbeat {
 ///
 /// Discord answers with `GUILD_MEMBERS_CHUNK` events.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#request-guild-members>
+/// See <https://docs.discord.com/developers/events/gateway-events#request-guild-members>
 #[discord_type]
 pub struct GatewayRequestGuildMembers {
     /// The guild to get members for.
     pub guild_id: GuildId,
     /// String that usernames start with, or an empty string to return all members.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub query: Option<String>,
     /// Maximum number of members to send matching the `query`, `0` for no limit.
     /// Required when specifying `query`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<u32>,
     /// Whether to include the presences of the matched members.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub presences: Option<bool>,
     /// The users to fetch, at most 100.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_ids: Option<Vec<UserId>>,
     /// Identifies the `GUILD_MEMBERS_CHUNK` responses, up to 32 bytes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nonce: Option<String>,
 }
 
@@ -790,23 +742,24 @@ impl GatewayCommand for GatewayRequestGuildMembers {
 
 /// The `d` payload of an `Update Voice State` (opcode 4) gateway event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#update-voice-state>
+/// See <https://docs.discord.com/developers/events/gateway-events#update-voice-state>
 #[discord_type]
-pub struct GatewayVoiceStateUpdate {
+pub struct GatewayUpdateVoiceState {
     pub guild_id: GuildId,
     /// The voice channel to join, or `None` to disconnect.
+    #[nullable]
     pub channel_id: Option<ChannelId>,
     pub self_mute: bool,
     pub self_deaf: bool,
 }
 
-impl GatewayCommand for GatewayVoiceStateUpdate {
+impl GatewayCommand for GatewayUpdateVoiceState {
     const OPCODE: GatewayOpcode = GatewayOpcode::VoiceStateUpdate;
 }
 
 /// The `d` payload of a `Request Soundboard Sounds` (opcode 31) gateway event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#request-soundboard-sounds>
+/// See <https://docs.discord.com/developers/events/gateway-events#request-soundboard-sounds>
 #[discord_type]
 pub struct GatewayRequestSoundboardSounds {
     pub guild_ids: Vec<GuildId>,
@@ -825,7 +778,7 @@ pub enum GatewayChannelInfoField {
 
 /// The `d` payload of a `Request Channel Info` (opcode 43) gateway event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#request-channel-info>
+/// See <https://docs.discord.com/developers/events/gateway-events#request-channel-info>
 #[discord_type]
 pub struct GatewayRequestChannelInfo {
     pub guild_id: GuildId,
@@ -855,7 +808,7 @@ mod commands_tests {
             large_threshold: None,
             shard: Some((0, 2)),
             presence: None,
-            intents: GatewayIntents::Guilds,
+            intents: GatewayIntents::GUILDS,
             capabilities: None,
         };
 
@@ -901,7 +854,7 @@ mod commands_tests {
 
     #[test]
     fn voice_state_disconnect_sends_null_channel() {
-        let update = GatewayVoiceStateUpdate {
+        let update = GatewayUpdateVoiceState {
             guild_id: GuildId::new(1),
             channel_id: None,
             self_mute: false,
@@ -940,7 +893,7 @@ macro_rules! dispatch_events {
         /// Names this version doesn't know about map to [`GatewayDispatchEvent::Unknown`],
         /// the original name is not kept.
         ///
-        /// <https://discord.com/developers/docs/events/gateway-events#receive-events>
+        /// See <https://docs.discord.com/developers/events/gateway-events#receive-events>
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         #[non_exhaustive]
         #[repr(u8)]
@@ -1065,7 +1018,7 @@ dispatch_events! {
 
 /// The `d` payload of a `Hello` (opcode 10) gateway event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#hello>
+/// See <https://docs.discord.com/developers/events/gateway-events#hello>
 #[discord_type]
 pub struct GatewayHello {
     /// Interval (in milliseconds) an app should heartbeat with.
@@ -1074,7 +1027,7 @@ pub struct GatewayHello {
 
 /// The `d` payload of the `READY` dispatch event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#ready>
+/// See <https://docs.discord.com/developers/events/gateway-events#ready>
 #[discord_type]
 pub struct GatewayReadyDispatchData {
     /// API version.
@@ -1088,7 +1041,6 @@ pub struct GatewayReadyDispatchData {
     /// Gateway URL for resuming connections.
     pub resume_gateway_url: String,
     /// Shard information associated with this session, if sent when identifying.
-    #[serde(default)]
     pub shard: Option<(u32, u32)>,
     /// Partial application.
     pub application: GatewayReadyApplication,
@@ -1097,13 +1049,12 @@ pub struct GatewayReadyDispatchData {
 #[discord_type]
 pub struct GatewayReadyApplication {
     pub id: ApplicationId,
-    #[serde(default)]
     pub flags: Option<u64>,
 }
 
 /// The `d` payload of the `RATE_LIMITED` dispatch event.
 ///
-/// <https://discord.com/developers/docs/events/gateway-events#rate-limited>
+/// See <https://docs.discord.com/developers/events/gateway-events#rate-limited>
 #[discord_type]
 pub struct GatewayRateLimitedDispatchData {
     /// Opcode of the event that was rate limited.
@@ -1119,9 +1070,7 @@ pub struct GatewayRateLimitedDispatchData {
 #[discord_type]
 #[derive(Default)]
 pub struct GatewayRateLimitedMeta {
-    #[serde(default)]
     pub guild_id: Option<GuildId>,
-    #[serde(default)]
     pub nonce: Option<String>,
 }
 

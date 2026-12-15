@@ -1,4 +1,4 @@
-//! A Rust REST client for the Discord API.
+#![doc = include_str!("../README.md")]
 
 mod client;
 mod constants;

@@ -158,7 +158,7 @@ impl UserSelectBuilder {
                 v.into_iter()
                     .map(|id| ApiSelectDefaultValue {
                         id: id.cast(),
-                        id_type: SelectDefaultValueType::User,
+                        kind: SelectDefaultValueType::User,
                     })
                     .collect()
             }),

@@ -1,9 +1,13 @@
-use oxicord_macros::{discord_bitflags, discord_enum, discord_str_enum, discord_type};
+//! Message and modal component types.
+
+use oxicord_macros::{
+    discord_bitflags, discord_enum, discord_str_enum, discord_tagged_enum, discord_type,
+};
 use oxicord_snowflake::{AnyId, AttachmentId, SkuId};
 
-use crate::v10::{channel::ChannelType, emoji::ApiMessageComponentEmoji};
+use crate::v10::{channel::ChannelType, emoji::ApiPartialEmoji};
 
-/// <https://discord.com/developers/docs/components/reference#component-object-component-types>
+/// See <https://docs.discord.com/developers/components/reference#component-object-component-types>
 #[discord_enum(u8)]
 pub enum ComponentType {
     /// Container to display a row of interactive components.
@@ -48,11 +52,11 @@ pub enum ComponentType {
     Checkbox = 23,
 }
 
-/// An enum of all components.
+/// Any component.
 ///
-/// TODO: less memory usage if possible
-#[derive(Debug, Clone, PartialEq, ::serde::Serialize)]
-#[serde(untagged)]
+/// See <https://docs.discord.com/developers/components/reference>
+// TODO: less memory usage if possible
+#[discord_tagged_enum(ComponentType)]
 pub enum ApiComponent {
     ActionRow(ApiActionRowComponent),
     Button(ApiButtonComponent),
@@ -74,86 +78,9 @@ pub enum ApiComponent {
     CheckboxGroup(ApiCheckboxGroupComponent),
     Checkbox(ApiCheckboxComponent),
     Section(ApiSectionComponent),
-    Unknown(::serde_json::Value),
 }
 
-impl<'de> ::serde::Deserialize<'de> for ApiComponent {
-    fn deserialize<D: ::serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(::serde::Deserialize)]
-        struct ComponentTag {
-            #[serde(rename = "type")]
-            kind: ComponentType,
-        }
-
-        let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
-        let tag: ComponentTag = ::serde_json::from_value(value.clone())
-            .map_err(<D::Error as ::serde::de::Error>::custom)?;
-
-        let component = match tag.kind {
-            ComponentType::ActionRow => ::serde_json::from_value(value).map(Self::ActionRow),
-            ComponentType::Button => ::serde_json::from_value(value).map(Self::Button),
-            ComponentType::ChannelSelect => {
-                ::serde_json::from_value(value).map(Self::ChannelSelect)
-            }
-            ComponentType::MentionableSelect => {
-                ::serde_json::from_value(value).map(Self::MentionableSelect)
-            }
-            ComponentType::RoleSelect => ::serde_json::from_value(value).map(Self::RoleSelect),
-            ComponentType::StringSelect => ::serde_json::from_value(value).map(Self::StringSelect),
-            ComponentType::UserSelect => ::serde_json::from_value(value).map(Self::UserSelect),
-            ComponentType::TextInput => ::serde_json::from_value(value).map(Self::TextInput),
-            ComponentType::TextDisplay => ::serde_json::from_value(value).map(Self::TextDisplay),
-            ComponentType::Thumbnail => ::serde_json::from_value(value).map(Self::Thumbnail),
-            ComponentType::MediaGallery => ::serde_json::from_value(value).map(Self::MediaGallery),
-            ComponentType::File => ::serde_json::from_value(value).map(Self::File),
-            ComponentType::Separator => ::serde_json::from_value(value).map(Self::Separator),
-            ComponentType::Container => ::serde_json::from_value(value).map(Self::Container),
-            ComponentType::Label => ::serde_json::from_value(value).map(Self::Label),
-            ComponentType::FileUpload => ::serde_json::from_value(value).map(Self::FileUpload),
-            ComponentType::RadioGroup => ::serde_json::from_value(value).map(Self::RadioGroup),
-            ComponentType::CheckboxGroup => {
-                ::serde_json::from_value(value).map(Self::CheckboxGroup)
-            }
-            ComponentType::Checkbox => ::serde_json::from_value(value).map(Self::Checkbox),
-            ComponentType::Section => ::serde_json::from_value(value).map(Self::Section),
-            ComponentType::Unknown(_) => return Ok(Self::Unknown(value)),
-        };
-        component.map_err(<D::Error as ::serde::de::Error>::custom)
-    }
-}
-
-macro_rules! impl_from_component {
-    ($component:ty, $variant:ident) => {
-        impl From<$component> for ApiComponent {
-            fn from(component: $component) -> Self {
-                Self::$variant(component)
-            }
-        }
-    };
-}
-
-impl_from_component!(ApiActionRowComponent, ActionRow);
-impl_from_component!(ApiButtonComponent, Button);
-impl_from_component!(ApiChannelSelectComponent, ChannelSelect);
-impl_from_component!(ApiMentionableSelectComponent, MentionableSelect);
-impl_from_component!(ApiRoleSelectComponent, RoleSelect);
-impl_from_component!(ApiStringSelectComponent, StringSelect);
-impl_from_component!(ApiUserSelectComponent, UserSelect);
-impl_from_component!(ApiTextInputComponent, TextInput);
-impl_from_component!(ApiTextDisplayComponent, TextDisplay);
-impl_from_component!(ApiThumbnailComponent, Thumbnail);
-impl_from_component!(ApiMediaGalleryComponent, MediaGallery);
-impl_from_component!(ApiFileComponent, File);
-impl_from_component!(ApiSeparatorComponent, Separator);
-impl_from_component!(ApiContainerComponent, Container);
-impl_from_component!(ApiLabelComponent, Label);
-impl_from_component!(ApiFileUploadComponent, FileUpload);
-impl_from_component!(ApiRadioGroupComponent, RadioGroup);
-impl_from_component!(ApiCheckboxGroupComponent, CheckboxGroup);
-impl_from_component!(ApiCheckboxComponent, Checkbox);
-impl_from_component!(ApiSectionComponent, Section);
-
-/// <https://discord.com/developers/docs/components/reference#action-row>
+/// See <https://docs.discord.com/developers/components/reference#action-row>
 #[discord_type]
 pub struct ApiActionRowComponent {
     #[serde(rename = "type")]
@@ -162,7 +89,7 @@ pub struct ApiActionRowComponent {
     pub components: Vec<ApiComponent>,
 }
 
-/// <https://discord.com/developers/docs/components/reference#button>
+/// See <https://docs.discord.com/developers/components/reference#button>
 #[discord_type]
 pub struct ApiButtonComponent {
     #[serde(rename = "type")]
@@ -171,7 +98,7 @@ pub struct ApiButtonComponent {
     pub id: Option<i32>,
     pub style: ButtonStyle,
     pub label: Option<String>,
-    pub emoji: Option<ApiMessageComponentEmoji>,
+    pub emoji: Option<ApiPartialEmoji>,
     pub custom_id: Option<String>,
     pub sku_id: Option<SkuId>,
     pub url: Option<String>,
@@ -181,9 +108,8 @@ pub struct ApiButtonComponent {
 
 /// Button styles.
 ///
-/// <https://docs.discord.com/developers/components/reference#button-button-styles>
+/// See <https://docs.discord.com/developers/components/reference#button-button-styles>
 #[discord_enum(u8)]
-#[derive(Hash)]
 pub enum ButtonStyle {
     /// The most important or recommended action in a group of options.
     Primary = 1,
@@ -199,7 +125,7 @@ pub enum ButtonStyle {
     Premium = 6,
 }
 
-/// <https://discord.com/developers/docs/components/reference#section>
+/// See <https://docs.discord.com/developers/components/reference#section>
 #[discord_type]
 pub struct ApiSectionComponent {
     #[serde(rename = "type")]
@@ -209,7 +135,7 @@ pub struct ApiSectionComponent {
     pub accessory: Box<ApiComponent>,
 }
 
-/// <https://discord.com/developers/docs/components/reference#string-select>
+/// See <https://docs.discord.com/developers/components/reference#string-select>
 #[discord_type]
 pub struct ApiStringSelectComponent {
     #[serde(rename = "type")]
@@ -226,17 +152,17 @@ pub struct ApiStringSelectComponent {
     pub disabled: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#string-select-select-option-structure>
+/// See <https://docs.discord.com/developers/components/reference#string-select-select-option-structure>
 #[discord_type]
 pub struct ApiStringSelectOption {
     pub label: String,
     pub value: String,
     pub description: Option<String>,
-    pub emoji: Option<ApiMessageComponentEmoji>,
+    pub emoji: Option<ApiPartialEmoji>,
     pub default: Option<bool>,
 }
 
-/// <https://discord.com/developers/docs/components/reference#text-input>
+/// See <https://docs.discord.com/developers/components/reference#text-input>
 #[discord_type]
 pub struct ApiTextInputComponent {
     #[serde(rename = "type")]
@@ -274,17 +200,17 @@ pub enum SelectDefaultValueType {
     Channel,
 }
 
-/// <https://docs.discord.com/developers/components/reference#user-select-select-default-value-structure>
+/// See <https://docs.discord.com/developers/components/reference#user-select-select-default-value-structure>
 #[discord_type]
 pub struct ApiSelectDefaultValue {
     /// ID of a user, role, or channel.
     pub id: AnyId,
     /// Type of value that id represents.
     #[serde(rename = "type")]
-    pub id_type: SelectDefaultValueType,
+    pub kind: SelectDefaultValueType,
 }
 
-/// <https://docs.discord.com/developers/components/reference#mentionable-select>
+/// See <https://docs.discord.com/developers/components/reference#mentionable-select>
 #[discord_type]
 pub struct ApiMentionableSelectComponent {
     #[serde(rename = "type")]
@@ -307,7 +233,7 @@ pub struct ApiMentionableSelectComponent {
     pub disabled: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#channel-select>
+/// See <https://docs.discord.com/developers/components/reference#channel-select>
 #[discord_type]
 pub struct ApiChannelSelectComponent {
     #[serde(rename = "type")]
@@ -332,7 +258,7 @@ pub struct ApiChannelSelectComponent {
     pub disabled: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#role-select>
+/// See <https://docs.discord.com/developers/components/reference#role-select>
 #[discord_type]
 pub struct ApiRoleSelectComponent {
     #[serde(rename = "type")]
@@ -355,18 +281,7 @@ pub struct ApiRoleSelectComponent {
     pub disabled: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-response-object-modal>
-#[discord_type]
-pub struct ApiModalInteractionResponseCallbackData {
-    /// Developer-defined identifier for the modal, 1-100 characters.
-    pub custom_id: String,
-    /// Title of the popup modal, max 45 characters.
-    pub title: String,
-    /// Between 1 and 5 (inclusive) components that make up the modal.
-    pub components: Vec<ApiComponent>,
-}
-
-/// <https://docs.discord.com/developers/components/reference#user-select>
+/// See <https://docs.discord.com/developers/components/reference#user-select>
 #[discord_type]
 pub struct ApiUserSelectComponent {
     #[serde(rename = "type")]
@@ -389,7 +304,7 @@ pub struct ApiUserSelectComponent {
     pub disabled: Option<bool>,
 }
 
-/// <https://discord.com/developers/docs/components/reference#text-display>
+/// See <https://docs.discord.com/developers/components/reference#text-display>
 #[discord_type]
 pub struct ApiTextDisplayComponent {
     #[serde(rename = "type")]
@@ -399,7 +314,7 @@ pub struct ApiTextDisplayComponent {
     pub content: String,
 }
 
-/// <https://discord.com/developers/docs/components/reference#thumbnail>
+/// See <https://docs.discord.com/developers/components/reference#thumbnail>
 #[discord_type]
 pub struct ApiThumbnailComponent {
     #[serde(rename = "type")]
@@ -414,7 +329,7 @@ pub struct ApiThumbnailComponent {
     pub spoiler: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#media-gallery>
+/// See <https://docs.discord.com/developers/components/reference#media-gallery>
 #[discord_type]
 pub struct ApiMediaGalleryComponent {
     #[serde(rename = "type")]
@@ -425,7 +340,7 @@ pub struct ApiMediaGalleryComponent {
     pub items: Vec<ApiMediaGalleryItem>,
 }
 
-///  <https://docs.discord.com/developers/components/reference#media-gallery-media-gallery-item-structure>
+/// See <https://docs.discord.com/developers/components/reference#media-gallery-media-gallery-item-structure>
 #[discord_type]
 pub struct ApiMediaGalleryItem {
     /// The media for the thumbnail.
@@ -436,7 +351,7 @@ pub struct ApiMediaGalleryItem {
     pub spoiler: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#file>
+/// See <https://docs.discord.com/developers/components/reference#file>
 #[discord_type]
 pub struct ApiFileComponent {
     #[serde(rename = "type")]
@@ -453,7 +368,7 @@ pub struct ApiFileComponent {
     pub size: Option<u32>,
 }
 
-/// <https://discord.com/developers/docs/components/reference#separator>
+/// See <https://docs.discord.com/developers/components/reference#separator>
 #[discord_type]
 pub struct ApiSeparatorComponent {
     #[serde(rename = "type")]
@@ -471,7 +386,7 @@ pub enum SeparatorSpacingSize {
     Large = 2,
 }
 
-/// <https://discord.com/developers/docs/components/reference#container>
+/// See <https://docs.discord.com/developers/components/reference#container>
 #[discord_type]
 pub struct ApiContainerComponent {
     #[serde(rename = "type")]
@@ -484,7 +399,7 @@ pub struct ApiContainerComponent {
     pub spoiler: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#label>
+/// See <https://docs.discord.com/developers/components/reference#label>
 #[discord_type]
 pub struct ApiLabelComponent {
     /// The type of component.
@@ -500,7 +415,7 @@ pub struct ApiLabelComponent {
     pub component: Box<ApiComponent>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#file-upload>
+/// See <https://docs.discord.com/developers/components/reference#file-upload>
 #[discord_type]
 pub struct ApiFileUploadComponent {
     #[serde(rename = "type")]
@@ -519,7 +434,7 @@ pub struct ApiFileUploadComponent {
     pub file_types: Option<Vec<String>>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#radio-group>
+/// See <https://docs.discord.com/developers/components/reference#radio-group>
 #[discord_type]
 pub struct ApiRadioGroupComponent {
     #[serde(rename = "type")]
@@ -534,7 +449,7 @@ pub struct ApiRadioGroupComponent {
     pub required: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#radio-group-option-structure>
+/// See <https://docs.discord.com/developers/components/reference#radio-group-option-structure>
 #[discord_type]
 pub struct ApiRadioGroupOption {
     /// Dev-defined value tied to this option, max 100 characters.
@@ -547,7 +462,7 @@ pub struct ApiRadioGroupOption {
     pub default: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#checkbox-group>
+/// See <https://docs.discord.com/developers/components/reference#checkbox-group>
 #[discord_type]
 pub struct ApiCheckboxGroupComponent {
     #[serde(rename = "type")]
@@ -566,7 +481,7 @@ pub struct ApiCheckboxGroupComponent {
     pub required: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#checkbox-group-option-structure>
+/// See <https://docs.discord.com/developers/components/reference#checkbox-group-option-structure>
 #[discord_type]
 pub struct ApiCheckboxGroupOption {
     /// Developer-defined value for this option, up to 100 characters.
@@ -579,7 +494,7 @@ pub struct ApiCheckboxGroupOption {
     pub default: Option<bool>,
 }
 
-/// <https://docs.discord.com/developers/components/reference#checkbox>
+/// See <https://docs.discord.com/developers/components/reference#checkbox>
 #[discord_type]
 pub struct ApiCheckboxComponent {
     #[serde(rename = "type")]
@@ -592,41 +507,33 @@ pub struct ApiCheckboxComponent {
     pub default: Option<bool>,
 }
 
-/// <https://discord.com/developers/docs/components/reference#unfurled-media-item>
+/// See <https://docs.discord.com/developers/components/reference#unfurled-media-item>
 #[discord_type]
 pub struct ApiUnfurledMediaItem {
     /// Supports arbitrary urls and `attachment://<filename>` references.
     pub url: String,
     /// The proxied url of the media item.
-    #[serde(default)]
     pub proxy_url: Option<String>,
     /// The height of the media item (if image or video).
-    #[serde(default)]
     pub height: Option<u32>,
     /// The width of the media item (if image or video).
-    #[serde(default)]
     pub width: Option<u32>,
     /// Thumbhash placeholder (if image or video).
-    #[serde(default)]
     pub placeholder: Option<String>,
     /// Version of the placeholder (if image or video).
-    #[serde(default)]
     pub placeholder_version: Option<u32>,
     /// The media type of the content.
-    #[serde(default)]
     pub content_type: Option<String>,
     /// Unfurled media item flags combined as a bitfield.
-    #[serde(default)]
     pub flags: Option<UnfurledMediaItemFlags>,
     /// The id of the uploaded attachment.
-    #[serde(default)]
     pub attachment_id: Option<AttachmentId>,
 }
 
 discord_bitflags!(
     /// Flags for an unfurled media item.
     ///
-    /// <https://docs.discord.com/developers/components/reference#unfurled-media-item-unfurled-media-item-flags>
+    /// See <https://docs.discord.com/developers/components/reference#unfurled-media-item-unfurled-media-item-flags>
     pub struct UnfurledMediaItemFlags: u32 {
         /// This image is animated.
         const IS_ANIMATED = 1 << 0;

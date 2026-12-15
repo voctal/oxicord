@@ -1,7 +1,8 @@
 use std::ops::RangeBounds;
 
-use oxicord_api_types::v10::components::{
-    ApiComponent, ApiLabelComponent, ApiModalInteractionResponseCallbackData,
+use oxicord_api_types::v10::{
+    components::{ApiComponent, ApiLabelComponent},
+    interactions::RestInteractionResponseModal,
 };
 
 use crate::LabelBuilder;
@@ -107,8 +108,8 @@ impl ModalBuilder {
     }
 
     /// Build the modal.
-    pub fn build(self) -> ApiModalInteractionResponseCallbackData {
-        ApiModalInteractionResponseCallbackData {
+    pub fn build(self) -> RestInteractionResponseModal {
+        RestInteractionResponseModal {
             custom_id: self.custom_id,
             title: self.title,
             components: self.components,

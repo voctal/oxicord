@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use oxicord_api_types::v10::{
-    channel::{ApiCreateMessage, ApiMessage},
+    channel::{ApiMessage, RestCreateMessageBody},
     gateway::ApiGatewayBotInfo,
     routes::Route,
 };
@@ -24,7 +24,7 @@ impl Api {
     pub async fn create_message(
         &self,
         channel_id: ChannelId,
-        body: ApiCreateMessage,
+        body: RestCreateMessageBody,
     ) -> Result<ApiMessage, RestError> {
         self.rest
             .post(Route::CreateMessage { channel_id }, &body)

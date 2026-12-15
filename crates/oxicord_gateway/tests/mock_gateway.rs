@@ -10,9 +10,9 @@ use std::{
 
 use futures_util::{SinkExt, StreamExt};
 use oxicord_api_types::v10::gateway::{
-    GatewayActivity, GatewayCloseCodes, GatewayDispatchEvent, GatewayIntents,
-    GatewayPresenceStatus, GatewayUpdatePresence,
+    GatewayActivity, GatewayCloseCode, GatewayDispatchEvent, GatewayIntents, GatewayUpdatePresence,
 };
+use oxicord_api_types::v10::user::PresenceStatus;
 use oxicord_gateway::{
     BoxError, BoxFuture, CloseMode, Compression, Dispatch, EventFilter, Gateway, GatewayBuilder,
     GatewayError, GatewayEvent, IdentifyQueue, IdentifyRequest, InMemorySessionStore, Session,
@@ -214,7 +214,7 @@ impl Peer {
 fn builder(server: &Server, compression: Compression) -> GatewayBuilder {
     GatewayBuilder::new(
         TOKEN,
-        GatewayIntents::Guilds | GatewayIntents::GuildMessages,
+        GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES,
     )
     .url(server.url())
     .compression(compression)
@@ -299,7 +299,7 @@ async fn identify_carries_the_configuration() {
         builder(&server, Compression::None)
             .large_threshold(100)
             .presence(
-                GatewayUpdatePresence::new(GatewayPresenceStatus::Idle)
+                GatewayUpdatePresence::new(PresenceStatus::Idle)
                     .with_activity(GatewayActivity::playing("tests")),
             ),
     );
@@ -564,7 +564,7 @@ async fn a_fatal_close_code_stops_the_shard() {
                     assert!(matches!(
                         error,
                         GatewayError::Fatal {
-                            code: GatewayCloseCodes::AuthenticationFailed
+                            code: GatewayCloseCode::AuthenticationFailed
                         }
                     ));
                     break;
@@ -585,7 +585,7 @@ async fn sends_commands_once_ready() {
     let sender = shard.sender();
 
     // Queued before the session exists.
-    let presence = GatewayUpdatePresence::new(GatewayPresenceStatus::Dnd)
+    let presence = GatewayUpdatePresence::new(PresenceStatus::Dnd)
         .with_activity(GatewayActivity::watching("the tests"));
     sender.send(&presence).await.unwrap();
 
@@ -844,7 +844,7 @@ async fn gateway_runs_several_shards() {
     assert!(gateway.shard(ShardId::new(1, 2)).is_some());
     assert!(gateway.shard(ShardId::new(0, 3)).is_none());
 
-    let presence = GatewayUpdatePresence::new(GatewayPresenceStatus::Online);
+    let presence = GatewayUpdatePresence::new(PresenceStatus::Online);
     gateway
         .shard(ShardId::new(1, 2))
         .unwrap()
@@ -890,7 +890,7 @@ async fn gateway_reports_fatal_errors_and_ends() {
     assert!(matches!(
         fatal,
         GatewayError::Fatal {
-            code: GatewayCloseCodes::DisallowedIntents
+            code: GatewayCloseCode::DisallowedIntents
         }
     ));
     assert!(timeout(WAIT, gateway.next()).await.unwrap().is_none());
@@ -898,7 +898,7 @@ async fn gateway_reports_fatal_errors_and_ends() {
 
 #[tokio::test]
 async fn starting_requires_a_runtime() {
-    let config = GatewayBuilder::new("token", GatewayIntents::Guilds)
+    let config = GatewayBuilder::new("token", GatewayIntents::GUILDS)
         .into_config()
         .unwrap();
     let handle = std::thread::spawn(move || Gateway::start(config).map(|_| ()));

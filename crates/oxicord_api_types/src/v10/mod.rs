@@ -4,8 +4,10 @@ pub mod channel;
 pub mod components;
 pub mod embeds;
 pub mod emoji;
+#[cfg(feature = "gateway")]
 pub mod gateway;
 pub mod guild;
+pub mod interactions;
 pub mod user;
 
 pub use generated::routes;

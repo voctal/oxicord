@@ -1,4 +1,4 @@
-use oxicord_api_types::v10::gateway::GatewayCloseCodes;
+use oxicord_api_types::v10::gateway::GatewayCloseCode;
 use tokio_tungstenite::tungstenite;
 
 use crate::{BoxError, MAX_PAYLOAD_SIZE};
@@ -30,7 +30,7 @@ pub enum GatewayError {
     InvalidUrl(#[from] url::ParseError),
 
     #[error("the gateway closed the connection with the code {}: {}", u16::from(*.code), .code.description())]
-    Fatal { code: GatewayCloseCodes },
+    Fatal { code: GatewayCloseCode },
 
     #[error("the shard has been closed")]
     Closed,

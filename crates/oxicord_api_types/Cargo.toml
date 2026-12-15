@@ -8,6 +8,14 @@ repository.workspace = true
 description.workspace = true
 edition.workspace = true
 
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = []
+# Gateway opcodes, commands, events...
+gateway = []
+
 [dependencies]
 oxicord_macros.workspace = true
 oxicord_snowflake.workspace = true

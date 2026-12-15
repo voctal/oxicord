@@ -13,7 +13,7 @@ pub struct EmbedBuilder {
     title: Option<String>,
     description: Option<String>,
     url: Option<String>,
-    timestamp: Option<String>,
+    timestamp: Option<Timestamp>,
     color: Option<u32>,
     footer: Option<ApiEmbedFooter>,
     image_url: Option<String>,
@@ -76,13 +76,13 @@ impl EmbedBuilder {
 
     /// Sets the `timestamp`.
     pub fn timestamp(mut self, timestamp: Timestamp) -> Self {
-        self.timestamp = Some(timestamp.to_string());
+        self.timestamp = Some(timestamp);
         self
     }
 
     /// Sets the `timestamp` to the current time.
     pub fn current_timestamp(mut self) -> Self {
-        self.timestamp = Some(Timestamp::now().to_string());
+        self.timestamp = Some(Timestamp::now());
         self
     }
 
@@ -212,7 +212,7 @@ impl EmbedBuilder {
     pub fn build(self) -> ApiEmbed {
         ApiEmbed {
             title: self.title,
-            embed_type: None,
+            kind: None,
             description: self.description,
             url: self.url,
             timestamp: self.timestamp,

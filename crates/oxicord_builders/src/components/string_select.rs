@@ -2,7 +2,7 @@ use std::ops::RangeBounds;
 
 use oxicord_api_types::v10::{
     components::{ApiStringSelectComponent, ApiStringSelectOption, ComponentType},
-    emoji::ApiMessageComponentEmoji,
+    emoji::ApiPartialEmoji,
 };
 use oxicord_snowflake::EmojiId;
 
@@ -186,7 +186,7 @@ pub struct StringSelectOptionBuilder {
     label: String,
     value: String,
     description: Option<String>,
-    emoji: Option<ApiMessageComponentEmoji>,
+    emoji: Option<ApiPartialEmoji>,
     default: Option<bool>,
 }
 
@@ -230,7 +230,7 @@ impl StringSelectOptionBuilder {
     /// Helpers:
     /// - [`Self::unicode_emoji`]
     /// - [`Self::custom_emoji`]
-    pub fn emoji(mut self, emoji: ApiMessageComponentEmoji) -> Self {
+    pub fn emoji(mut self, emoji: ApiPartialEmoji) -> Self {
         self.emoji = Some(emoji);
         self
     }
@@ -243,7 +243,7 @@ impl StringSelectOptionBuilder {
 
     /// Sets the `emoji` as an unicode emoji.
     pub fn unicode_emoji(mut self, name: impl Into<String>) -> Self {
-        self.emoji = Some(ApiMessageComponentEmoji {
+        self.emoji = Some(ApiPartialEmoji {
             id: None,
             name: Some(name.into()),
             animated: None,
@@ -253,7 +253,7 @@ impl StringSelectOptionBuilder {
 
     /// Sets the `emoji` as a custom emoji.
     pub fn custom_emoji(mut self, id: EmojiId) -> Self {
-        self.emoji = Some(ApiMessageComponentEmoji {
+        self.emoji = Some(ApiPartialEmoji {
             id: Some(id),
             name: None,
             animated: None,

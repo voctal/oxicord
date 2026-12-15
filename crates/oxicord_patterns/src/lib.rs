@@ -1,4 +1,4 @@
-//! # oxicord_patterns
+#![doc = include_str!("../README.md")]
 
 use regex::Regex;
 use std::sync::LazyLock;

@@ -1,9 +1,17 @@
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{Expr, ExprLit, ItemEnum, Lit, LitStr, parse_macro_input};
+use syn::{Error, Expr, ExprLit, Ident, ItemEnum, Lit, LitStr, parse_macro_input};
 
 /// See the docs in lib.rs
-pub(super) fn expand(item: TokenStream) -> TokenStream {
+pub(super) fn expand(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let case = parse_macro_input!(attr as Option<Ident>);
+    if let Some(case) = case.as_ref().filter(|c| *c != "SCREAMING_SNAKE_CASE") {
+        return Error::new_spanned(case, "expected `SCREAMING_SNAKE_CASE` or nothing")
+            .into_compile_error()
+            .into();
+    }
+    let uppercase = case.is_some();
+
     let input = parse_macro_input!(item as ItemEnum);
     let name = &input.ident;
     let extra_attrs = &input.attrs;
@@ -17,22 +25,25 @@ pub(super) fn expand(item: TokenStream) -> TokenStream {
         let mut explicit: Option<LitStr> = None;
         let mut kept_attrs = Vec::new();
         for attr in &v.attrs {
-            if attr.path().is_ident("value") {
-                if let syn::Meta::NameValue(nv) = &attr.meta {
-                    if let Expr::Lit(ExprLit {
-                        lit: Lit::Str(s), ..
-                    }) = &nv.value
-                    {
-                        explicit = Some(s.clone());
-                        continue;
-                    }
-                }
+            if attr.path().is_ident("value")
+                && let syn::Meta::NameValue(nv) = &attr.meta
+                && let Expr::Lit(ExprLit {
+                    lit: Lit::Str(s), ..
+                }) = &nv.value
+            {
+                explicit = Some(s.clone());
+                continue;
             }
             kept_attrs.push(attr.clone());
         }
 
-        let value = explicit
-            .unwrap_or_else(|| LitStr::new(&to_snake_case(&v.ident.to_string()), v.ident.span()));
+        let value = explicit.unwrap_or_else(|| {
+            let mut value = to_snake_case(&v.ident.to_string());
+            if uppercase {
+                value.make_ascii_uppercase();
+            }
+            LitStr::new(&value, v.ident.span())
+        });
 
         idents.push(v.ident.clone());
         values.push(value);
