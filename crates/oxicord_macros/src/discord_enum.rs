@@ -36,7 +36,7 @@ pub(super) fn expand(attr: TokenStream, item: TokenStream) -> TokenStream {
 
     quote! {
         #(#extra_attrs)*
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         #[non_exhaustive]
         pub enum #name {
             #(
