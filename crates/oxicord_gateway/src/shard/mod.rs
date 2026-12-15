@@ -10,7 +10,7 @@ mod state;
 use std::{collections::VecDeque, sync::Arc, time::Duration};
 
 use oxicord_api_types::v10::gateway::{
-    GatewayCloseCodes, GatewayCommand, GatewayHeartbeat, GatewayIdentify,
+    GatewayCloseCode, GatewayCommand, GatewayHeartbeat, GatewayIdentify,
 };
 use tokio::{
     sync::mpsc,
@@ -77,7 +77,7 @@ pub struct Shard {
     events: VecDeque<GatewayEvent>,
     attempts: u32,
     extra_delay: Option<Duration>,
-    fatal: Option<GatewayCloseCodes>,
+    fatal: Option<GatewayCloseCode>,
 }
 
 impl Shard {
@@ -147,7 +147,7 @@ impl Shard {
                 ShardState::Closed => return Err(GatewayError::Closed),
                 ShardState::Fatal => {
                     return Err(GatewayError::Fatal {
-                        code: self.fatal.unwrap_or(GatewayCloseCodes::UnknownError),
+                        code: self.fatal.unwrap_or(GatewayCloseCode::UnknownError),
                     });
                 }
                 _ => {}
@@ -327,7 +327,7 @@ impl Shard {
     async fn on_close_frame(&mut self, code: Option<u16>) -> Result<(), GatewayError> {
         self.connection = None;
 
-        match code.map(GatewayCloseCodes::from) {
+        match code.map(GatewayCloseCode::from) {
             Some(close) if !close.can_reconnect() => {
                 tracing::error!(shard = %self.id, code, "fatal close code: {}", close.description());
 

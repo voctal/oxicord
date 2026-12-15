@@ -16,15 +16,16 @@ use crate::{
 /// or [`GatewayBuilder::into_config`] to build the config ([`GatewayConfig`]) only.
 ///
 /// ```no_run
-/// # use oxicord_api_types::v10::gateway::{GatewayDispatchEvent, GatewayIntents, GatewayActivity, GatewayPresenceStatus, GatewayUpdatePresence};
+/// # use oxicord_api_types::v10::gateway::{GatewayDispatchEvent, GatewayIntents, GatewayActivity, GatewayUpdatePresence};
+/// # use oxicord_api_types::v10::user::PresenceStatus;
 /// # use oxicord_gateway::{GatewayBuilder, EventFilter};
 ///
 /// let intents =
-///     GatewayIntents::Guilds | GatewayIntents::GuildMessages | GatewayIntents::DirectMessages;
+///     GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES | GatewayIntents::DIRECT_MESSAGES;
 ///
 /// let mut gateway = GatewayBuilder::new("token", intents)
 ///     .presence(
-///         GatewayUpdatePresence::new(GatewayPresenceStatus::Online)
+///         GatewayUpdatePresence::new(PresenceStatus::Online)
 ///             .with_activity(GatewayActivity::playing("with oxicord")),
 ///     )
 ///     .event_filter(EventFilter::of(&[
@@ -253,7 +254,7 @@ mod tests {
     use super::*;
 
     fn builder() -> GatewayBuilder {
-        GatewayBuilder::new("token", GatewayIntents::Guilds)
+        GatewayBuilder::new("token", GatewayIntents::GUILDS)
     }
 
     #[test]
@@ -276,7 +277,7 @@ mod tests {
 
     #[test]
     fn debug_hides_the_token() {
-        let config = GatewayBuilder::new("secret", GatewayIntents::Guilds)
+        let config = GatewayBuilder::new("secret", GatewayIntents::GUILDS)
             .into_config()
             .unwrap();
         assert!(!format!("{config:?}").contains("secret"));

@@ -76,7 +76,7 @@ impl MentionableSelectBuilder {
     pub fn default_user(self, id: UserId) -> Self {
         self.default_value(ApiSelectDefaultValue {
             id: id.cast(),
-            id_type: SelectDefaultValueType::User,
+            kind: SelectDefaultValueType::User,
         })
     }
 
@@ -84,7 +84,7 @@ impl MentionableSelectBuilder {
     pub fn default_role(self, id: RoleId) -> Self {
         self.default_value(ApiSelectDefaultValue {
             id: id.cast(),
-            id_type: SelectDefaultValueType::Role,
+            kind: SelectDefaultValueType::Role,
         })
     }
 
@@ -92,7 +92,7 @@ impl MentionableSelectBuilder {
     pub fn default_channel(self, id: ChannelId) -> Self {
         self.default_value(ApiSelectDefaultValue {
             id: id.cast(),
-            id_type: SelectDefaultValueType::Channel,
+            kind: SelectDefaultValueType::Channel,
         })
     }
 

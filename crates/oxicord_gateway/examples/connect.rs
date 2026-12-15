@@ -24,7 +24,7 @@ async fn main() {
     dbg!(&bot_info);
 
     // Create the gateway
-    let intents = GatewayIntents::Guilds | GatewayIntents::GuildMessages;
+    let intents = GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES;
     let mut gateway = GatewayBuilder::new(token, intents)
         .bot_info(&bot_info)
         .build()

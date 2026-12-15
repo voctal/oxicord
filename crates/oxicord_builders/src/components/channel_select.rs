@@ -176,7 +176,7 @@ impl ChannelSelectBuilder {
                 v.into_iter()
                     .map(|id| ApiSelectDefaultValue {
                         id: id.cast(),
-                        id_type: SelectDefaultValueType::Channel,
+                        kind: SelectDefaultValueType::Channel,
                     })
                     .collect()
             }),

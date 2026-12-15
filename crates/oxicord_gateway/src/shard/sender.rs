@@ -52,9 +52,8 @@ fn checked_payload<C: GatewayCommand>(command: &C) -> Result<String, GatewayErro
 
 #[cfg(test)]
 mod tests {
-    use oxicord_api_types::v10::gateway::{
-        GatewayActivity, GatewayPresenceStatus, GatewayUpdatePresence,
-    };
+    use oxicord_api_types::v10::gateway::{GatewayActivity, GatewayUpdatePresence};
+    use oxicord_api_types::v10::user::PresenceStatus;
 
     use super::*;
 
@@ -63,7 +62,7 @@ mod tests {
         let (tx, mut rx) = mpsc::channel(4);
         let sender = ShardSender::new(tx);
 
-        let presence = GatewayUpdatePresence::new(GatewayPresenceStatus::Online);
+        let presence = GatewayUpdatePresence::new(PresenceStatus::Online);
         sender.send(&presence).await.unwrap();
 
         assert_eq!(rx.recv().await.unwrap(), presence.to_payload().unwrap());
@@ -74,7 +73,7 @@ mod tests {
         let (tx, _rx) = mpsc::channel(4);
         let sender = ShardSender::new(tx);
 
-        let presence = GatewayUpdatePresence::new(GatewayPresenceStatus::Online)
+        let presence = GatewayUpdatePresence::new(PresenceStatus::Online)
             .with_activity(GatewayActivity::playing("x".repeat(MAX_PAYLOAD_SIZE)));
 
         assert!(matches!(
@@ -89,7 +88,7 @@ mod tests {
         let sender = ShardSender::new(tx);
         drop(rx);
 
-        let presence = GatewayUpdatePresence::new(GatewayPresenceStatus::Online);
+        let presence = GatewayUpdatePresence::new(PresenceStatus::Online);
         assert!(sender.is_closed());
         assert!(matches!(
             sender.send(&presence).await,

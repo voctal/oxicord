@@ -1,6 +1,6 @@
 use oxicord_api_types::v10::{
     components::{ApiButtonComponent, ButtonStyle, ComponentType},
-    emoji::ApiMessageComponentEmoji,
+    emoji::ApiPartialEmoji,
 };
 use oxicord_snowflake::{EmojiId, SkuId};
 
@@ -14,7 +14,7 @@ pub struct ButtonBuilder {
     id: Option<i32>,
     style: ButtonStyle,
     label: Option<String>,
-    emoji: Option<ApiMessageComponentEmoji>,
+    emoji: Option<ApiPartialEmoji>,
     custom_id: Option<String>,
     sku_id: Option<SkuId>,
     url: Option<String>,
@@ -108,7 +108,7 @@ impl ButtonBuilder {
     /// Helpers:
     /// - [`Self::unicode_emoji`]
     /// - [`Self::custom_emoji`]
-    pub fn emoji(mut self, emoji: ApiMessageComponentEmoji) -> Self {
+    pub fn emoji(mut self, emoji: ApiPartialEmoji) -> Self {
         self.emoji = Some(emoji);
         self
     }
@@ -121,7 +121,7 @@ impl ButtonBuilder {
 
     /// Sets the `emoji` as an unicode emoji.
     pub fn unicode_emoji(mut self, name: impl Into<String>) -> Self {
-        self.emoji = Some(ApiMessageComponentEmoji {
+        self.emoji = Some(ApiPartialEmoji {
             id: None,
             name: Some(name.into()),
             animated: None,
@@ -131,7 +131,7 @@ impl ButtonBuilder {
 
     /// Sets the `emoji` as a custom emoji.
     pub fn custom_emoji(mut self, id: EmojiId) -> Self {
-        self.emoji = Some(ApiMessageComponentEmoji {
+        self.emoji = Some(ApiPartialEmoji {
             id: Some(id),
             name: None,
             animated: None,
