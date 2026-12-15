@@ -22,6 +22,9 @@ pub struct EntitlementMarker;
 pub struct LobbyMarker;
 pub struct CommandMarker;
 pub struct IntegrationMarker;
+pub struct ForumTagMarker;
+pub struct OnboardingPromptMarker;
+pub struct OnboardingPromptOptionMarker;
 
 pub type ApplicationId = Id<ApplicationMarker>;
 pub type AttachmentId = Id<AttachmentMarker>;
@@ -45,3 +48,6 @@ pub type EntitlementId = Id<EntitlementMarker>;
 pub type LobbyId = Id<LobbyMarker>;
 pub type CommandId = Id<CommandMarker>;
 pub type IntegrationId = Id<IntegrationMarker>;
+pub type ForumTagId = Id<ForumTagMarker>;
+pub type OnboardingPromptId = Id<OnboardingPromptMarker>;
+pub type OnboardingPromptOptionId = Id<OnboardingPromptOptionMarker>;
