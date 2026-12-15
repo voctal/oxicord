@@ -14,12 +14,14 @@ Formatters, helpers and escapers for Discord message formatting.
 ## Examples
 
 ```rust
-use oxicord_formatters::{bold, user_mention};
+use oxicord_formatters::*;
 
-println!("{}", bold("Welcome!"));
-println!("{}", user_mention(123456789012345678));
+let msg = format!(
+    "{} welcome to {}! {}",
+    user_mention(123456789012345678),
+    channel_mention(123456789012345678),
+    bold("enjoy your stay"),
+);
 
-// prints:
-// **Welcome!**
-// <@123456789012345678>
+assert_eq!(msg, "<@123456789012345678> welcome to <#123456789012345678>! **enjoy your stay**");
 ```

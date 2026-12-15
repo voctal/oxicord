@@ -1,6 +1,5 @@
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
-
-//! HTTP utilities for handling Discord Interactions.
 
 mod error;
 mod extract;

@@ -1,4 +1,4 @@
-//! A Rust client for the Discord gateway.
+#![doc = include_str!("../README.md")]
 
 mod builder;
 mod compression;
