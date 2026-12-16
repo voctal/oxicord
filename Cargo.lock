@@ -1026,6 +1026,7 @@ name = "oxicord"
 version = "0.1.0"
 dependencies = [
  "oxicord_api_types",
+ "oxicord_gateway",
  "oxicord_rest",
  "oxicord_snowflake",
 ]
