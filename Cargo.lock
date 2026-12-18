@@ -1029,6 +1029,8 @@ dependencies = [
  "oxicord_gateway",
  "oxicord_rest",
  "oxicord_snowflake",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]
