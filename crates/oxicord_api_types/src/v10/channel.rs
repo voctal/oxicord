@@ -425,7 +425,7 @@ pub struct ApiMessage {
     pub mention_everyone: bool,
     /// Users specifically mentioned in the message.
     #[serde(default)]
-    pub mentions: Vec<ApiUser>,
+    pub mentions: Vec<ApiMessageMention>,
     /// Roles specifically mentioned in this message.
     #[serde(default)]
     pub mention_roles: Vec<RoleId>,
@@ -506,6 +506,24 @@ pub struct ApiMessage {
     pub shared_client_theme: Option<ApiSharedClientTheme>,
     /// The user who triggered this message if not the `author`, e.g. the user who added the bot for a bot join message.
     pub actor: Option<ApiUser>,
+}
+
+/// A user mentioned in a message, with optional guild-member data.
+#[discord_type]
+pub struct ApiMessageMention {
+    /// The mentioned user.
+    #[serde(flatten)]
+    pub user: ApiUser,
+    /// Guild-member data included for this mention.
+    pub member: Option<ApiPartialGuildMember>,
+}
+
+impl std::ops::Deref for ApiMessageMention {
+    type Target = ApiUser;
+
+    fn deref(&self) -> &Self::Target {
+        &self.user
+    }
 }
 
 /// A value used to check that a message was sent.

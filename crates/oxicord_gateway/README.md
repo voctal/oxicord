@@ -16,7 +16,7 @@ Most types (opcodes, intents, close codes, commands...) are in `oxicord_api_type
 
 ### Connect and process gateway events
 
-This example fetches Discord recommended shard configuration, starts the gateway, and prints dispatch event names.
+This example fetches Discord recommended shard configuration, starts the gateway, and reads typed dispatches.
 
 ```ignore
 let token = std::env::var("TOKEN").expect("the TOKEN environment variable is not set");
@@ -38,7 +38,12 @@ gateway.start().expect("failed to start gateway");
 
 while let Some((shard_id, event)) = gateway.next().await {
     match event {
-        Ok(GatewayEvent::Dispatch(dispatch)) => println!("[{shard_id}] {}", dispatch.name()),
+        Ok(GatewayEvent::Dispatch(dispatch)) => match dispatch.data() {
+            GatewayDispatchData::MessageCreate(message) => {
+                println!("[{shard_id}] message: {}", message.message.content)
+            }
+            _ => println!("[{shard_id}] {}", dispatch.name()),
+        },
         Ok(_) => {}
         Err(error) => {
             eprintln!("[{shard_id}] {error}");
@@ -50,6 +55,10 @@ while let Some((shard_id, event)) = gateway.next().await {
     }
 }
 ```
+
+`GUILD_CREATE` and `MESSAGE_CREATE` dispatches are decoded into their API types, as are `READY`
+and `RATE_LIMITED`. Other dispatches remain available through `GatewayDispatchData::Raw`.
+Use `Gateway::next_raw` when you want to handle the original raw dispatch payload yourself.
 
 See the `examples` folder for runnable examples.
 

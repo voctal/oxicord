@@ -1,5 +1,5 @@
 use oxicord_api_types::v10::gateway::{ApiGatewayBotInfo, GatewayIntents};
-use oxicord_gateway::{GatewayBuilder, GatewayEvent};
+use oxicord_gateway::{GatewayBuilder, GatewayDispatchData, GatewayEvent};
 use oxicord_rest::RestBuilder;
 
 #[tokio::main]
@@ -33,7 +33,12 @@ async fn main() {
 
     while let Some((shard_id, event)) = gateway.next().await {
         match event {
-            Ok(GatewayEvent::Dispatch(dispatch)) => println!("[{shard_id}] {}", dispatch.name()),
+            Ok(GatewayEvent::Dispatch(dispatch)) => match dispatch.data() {
+                GatewayDispatchData::MessageCreate(event) => {
+                    println!("[{shard_id}] message: {}", event.message.content)
+                }
+                _ => println!("[{shard_id}] {}", dispatch.name()),
+            },
             Ok(_) => {}
             Err(error) => {
                 eprintln!("[{shard_id}] {error}");

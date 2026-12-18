@@ -8,8 +8,8 @@ use oxicord_snowflake::GuildId;
 use serde::Deserialize;
 use tokio::time::{Instant, timeout_at};
 
-use super::{Gateway, GatewayItem};
-use crate::{Dispatch, GatewayError, GatewayEvent, ShardId, ShardSender};
+use super::{Gateway, RawGatewayItem};
+use crate::{Dispatch, GatewayError, RawGatewayEvent, ShardId, ShardSender};
 
 impl Gateway {
     /// Requests guild members and waits for every matching chunk.
@@ -168,7 +168,7 @@ impl Gateway {
             };
 
             let response = match &item.1 {
-                Ok(GatewayEvent::Dispatch(dispatch)) => matches(dispatch),
+                Ok(RawGatewayEvent::Dispatch(dispatch)) => matches(dispatch),
                 _ => Ok((false, false)),
             };
             let (is_match, is_complete) = match response {
@@ -186,7 +186,7 @@ impl Gateway {
                 let mut unrelated = Vec::new();
                 for (item, is_match) in observed {
                     if is_match {
-                        if let Ok(GatewayEvent::Dispatch(dispatch)) = item.1 {
+                        if let Ok(RawGatewayEvent::Dispatch(dispatch)) = item.1 {
                             responses.push(dispatch);
                         }
                     } else {
@@ -199,7 +199,7 @@ impl Gateway {
         }
     }
 
-    fn restore_observed(&mut self, observed: Vec<GatewayItem>) {
+    fn restore_observed(&mut self, observed: Vec<RawGatewayItem>) {
         for item in observed.into_iter().rev() {
             self.pending.push_front(item);
         }

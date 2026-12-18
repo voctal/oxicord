@@ -15,8 +15,8 @@ use oxicord_api_types::v10::gateway::{
 use oxicord_api_types::v10::user::PresenceStatus;
 use oxicord_gateway::{
     BoxError, BoxFuture, CloseMode, Compression, Dispatch, EventFilter, GatewayBuilder,
-    GatewayError, GatewayEvent, IdentifyQueue, IdentifyRequest, InMemorySessionStore, Session,
-    SessionStore, Shard, ShardId, ShardState,
+    GatewayDispatchData, GatewayError, GatewayEvent, IdentifyQueue, IdentifyRequest,
+    InMemorySessionStore, RawGatewayEvent, Session, SessionStore, Shard, ShardId, ShardState,
 };
 use serde_json::{Value, json};
 use tokio::{
@@ -224,7 +224,7 @@ fn shard(builder: GatewayBuilder) -> Shard {
     Shard::new(ShardId::new(0, 1), Arc::new(builder.into_config().unwrap()))
 }
 
-async fn next(shard: &mut Shard) -> GatewayEvent {
+async fn next(shard: &mut Shard) -> RawGatewayEvent {
     timeout(WAIT, shard.next_event())
         .await
         .expect("no event")
@@ -233,7 +233,7 @@ async fn next(shard: &mut Shard) -> GatewayEvent {
 
 async fn next_dispatch(shard: &mut Shard) -> Dispatch {
     loop {
-        if let GatewayEvent::Dispatch(dispatch) = next(shard).await {
+        if let RawGatewayEvent::Dispatch(dispatch) = next(shard).await {
             return dispatch;
         }
     }
@@ -254,7 +254,7 @@ async fn handshake(server: &Server, compression: Compression) {
     };
 
     let drive = async {
-        assert!(matches!(next(&mut shard).await, GatewayEvent::Connected));
+        assert!(matches!(next(&mut shard).await, RawGatewayEvent::Connected));
         assert_eq!(
             next_dispatch(&mut shard).await.kind(),
             GatewayDispatchEvent::Ready
@@ -432,9 +432,9 @@ async fn reconnects_when_heartbeats_are_not_acknowledged() {
     tokio::join!(script, drive);
 }
 
-fn disconnect_code(event: GatewayEvent) -> Option<Option<u16>> {
+fn disconnect_code(event: RawGatewayEvent) -> Option<Option<u16>> {
     match event {
-        GatewayEvent::Disconnected { code, .. } => Some(code),
+        RawGatewayEvent::Disconnected { code, .. } => Some(code),
         _ => None,
     }
 }
@@ -470,11 +470,11 @@ async fn resumes_after_the_connection_is_closed() {
         }
         loop {
             match next(&mut shard).await {
-                GatewayEvent::Disconnected { will_resume, .. } => {
+                RawGatewayEvent::Disconnected { will_resume, .. } => {
                     assert!(will_resume);
                     break;
                 }
-                GatewayEvent::Dispatch(_) => panic!("events after the disconnect"),
+                RawGatewayEvent::Dispatch(_) => panic!("events after the disconnect"),
                 _ => {}
             }
         }
@@ -554,7 +554,7 @@ async fn a_fatal_close_code_stops_the_shard() {
     let drive = async {
         loop {
             match timeout(WAIT, shard.next_event()).await.unwrap() {
-                Ok(GatewayEvent::Disconnected { code, will_resume }) => {
+                Ok(RawGatewayEvent::Disconnected { code, will_resume }) => {
                     assert_eq!(code, Some(4004));
                     assert!(!will_resume);
                 }
@@ -625,10 +625,10 @@ async fn filters_events_but_keeps_handling_ready() {
     };
 
     let drive = async {
-        assert!(matches!(next(&mut shard).await, GatewayEvent::Connected));
+        assert!(matches!(next(&mut shard).await, RawGatewayEvent::Connected));
         assert!(matches!(
             next(&mut shard).await,
-            GatewayEvent::Ready { resumed: false }
+            RawGatewayEvent::Ready { resumed: false }
         ));
         let first = next_dispatch(&mut shard).await;
         assert_eq!(first.kind(), GatewayDispatchEvent::MessageCreate);
@@ -747,11 +747,11 @@ async fn resumes_a_session_found_in_the_store() {
     };
 
     let drive = async {
-        assert!(matches!(next(&mut shard).await, GatewayEvent::Connected));
+        assert!(matches!(next(&mut shard).await, RawGatewayEvent::Connected));
         assert_eq!(next_dispatch(&mut shard).await.sequence(), 10);
         assert!(matches!(
             next(&mut shard).await,
-            GatewayEvent::Ready { resumed: true }
+            RawGatewayEvent::Ready { resumed: true }
         ));
         assert_eq!(
             next_dispatch(&mut shard).await.kind(),
@@ -835,6 +835,7 @@ async fn gateway_runs_several_shards() {
         let (shard, event) = timeout(WAIT, gateway.next()).await.unwrap().unwrap();
         if let GatewayEvent::Dispatch(dispatch) = event.unwrap() {
             assert_eq!(dispatch.kind(), GatewayDispatchEvent::Ready);
+            assert!(matches!(dispatch.data(), GatewayDispatchData::Ready(_)));
             ready[shard.number() as usize] = true;
         }
     }
@@ -896,6 +897,42 @@ async fn gateway_reports_fatal_errors_and_ends() {
         }
     ));
     assert!(timeout(WAIT, gateway.next()).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn gateway_next_raw_keeps_unmodeled_dispatch_data() {
+    let server = Server::bind().await;
+    let mut gateway = builder(&server, Compression::None).build().unwrap();
+    gateway.start().unwrap();
+
+    let mut peer = server.accept().await;
+    peer.send_hello(60_000).await;
+    peer.recv_json().await;
+    peer.send_ready("session", &server.url()).await;
+    peer.send_dispatch("SOMETHING_NEW", 2, json!({"value": 1}))
+        .await;
+
+    loop {
+        let (_, event) = timeout(WAIT, gateway.next_raw())
+            .await
+            .unwrap()
+            .expect("gateway ended early");
+        if let Ok(RawGatewayEvent::Dispatch(dispatch)) = event {
+            if dispatch.kind() == GatewayDispatchEvent::Unknown {
+                assert_eq!(dispatch.name(), "SOMETHING_NEW");
+                assert_eq!(dispatch.raw().get(), r#"{"value":1}"#);
+                break;
+            }
+        }
+    }
+
+    let observer = async {
+        match peer.recv().await {
+            Received::Close(code) => assert_eq!(code, Some(1000)),
+            Received::Json(payload) => panic!("unexpected payload {payload}"),
+        }
+    };
+    tokio::join!(gateway.shutdown(CloseMode::Invalidate), observer);
 }
 
 #[tokio::test]

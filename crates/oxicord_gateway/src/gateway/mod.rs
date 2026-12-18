@@ -15,8 +15,8 @@ use tokio::{
 };
 
 use crate::{
-    CloseMode, GatewayConfig, GatewayError, GatewayEvent, Shard, ShardHandle, ShardId,
-    event::EventFilter,
+    CloseMode, GatewayConfig, GatewayError, GatewayEvent, RawGatewayEvent, Shard, ShardHandle,
+    ShardId, event::EventFilter,
 };
 
 mod commands;
@@ -24,7 +24,7 @@ mod commands;
 enum GatewayState {
     Prepared {
         shards: Vec<Shard>,
-        tx: mpsc::Sender<GatewayItem>,
+        tx: mpsc::Sender<RawGatewayItem>,
         shutdown_rx: watch::Receiver<Option<CloseMode>>,
     },
     Started,
@@ -32,6 +32,9 @@ enum GatewayState {
 
 /// What a [`Gateway`] yields: the shard an event comes from, and the event.
 pub type GatewayItem = (ShardId, Result<GatewayEvent, GatewayError>);
+
+/// What [`Gateway::next_raw`] yields: the shard and an undecoded gateway event.
+pub type RawGatewayItem = (ShardId, Result<RawGatewayEvent, GatewayError>);
 
 /// A group of shards (cluster), each running on its own task, whose events are merged
 /// into a single stream.
@@ -46,8 +49,8 @@ pub type GatewayItem = (ShardId, Result<GatewayEvent, GatewayError>);
 /// Dropping the gateway aborts the shards, use [`Gateway::shutdown`] to close
 /// their connections properly.
 pub struct Gateway {
-    rx: mpsc::Receiver<GatewayItem>,
-    pending: VecDeque<GatewayItem>,
+    rx: mpsc::Receiver<RawGatewayItem>,
+    pending: VecDeque<RawGatewayItem>,
     state: GatewayState,
     handles: Vec<ShardHandle>,
     total_shards: u32,
@@ -117,8 +120,18 @@ impl Gateway {
         Ok(())
     }
 
-    /// Waits for the next event of any shard, `None` once every shard stopped.
+    /// Waits for the next event of any shard, decoding supported dispatch payloads.
+    ///
+    /// Returns `None` once every shard has stopped. Dispatches without a typed payload
+    /// remain available as raw events.
     pub async fn next(&mut self) -> Option<GatewayItem> {
+        self.next_raw().await.map(|item| into_typed_item(item))
+    }
+
+    /// Waits for the next undecoded event of any shard, or `None` once every shard stopped.
+    ///
+    /// Use this when you need to decode dispatch data into a custom type.
+    pub async fn next_raw(&mut self) -> Option<RawGatewayItem> {
         loop {
             let item = match self.pending.pop_front() {
                 Some(item) => item,
@@ -152,10 +165,10 @@ impl Gateway {
         }
     }
 
-    fn event_is_visible(&self, item: &GatewayItem) -> bool {
+    fn event_is_visible(&self, item: &RawGatewayItem) -> bool {
         !matches!(
             &item.1,
-            Ok(GatewayEvent::Dispatch(dispatch))
+            Ok(RawGatewayEvent::Dispatch(dispatch))
                 if !self.event_filter.contains(dispatch.kind())
         )
     }
@@ -184,25 +197,33 @@ impl Stream for Gateway {
             let this = self.as_mut().get_mut();
             if let Some(item) = this.pending.pop_front() {
                 if this.event_is_visible(&item) {
-                    return Poll::Ready(Some(item));
+                    return Poll::Ready(Some(into_typed_item(item)));
                 }
                 continue;
             }
 
             match this.rx.poll_recv(cx) {
                 Poll::Ready(Some(item)) if this.event_is_visible(&item) => {
-                    return Poll::Ready(Some(item));
+                    return Poll::Ready(Some(into_typed_item(item)));
                 }
                 Poll::Ready(Some(_)) => continue,
-                other => return other,
+                Poll::Ready(None) => return Poll::Ready(None),
+                Poll::Pending => return Poll::Pending,
             }
         }
     }
 }
 
+fn into_typed_item((shard_id, event): RawGatewayItem) -> GatewayItem {
+    (
+        shard_id,
+        event.and_then(|event| event.into_typed().map_err(GatewayError::from)),
+    )
+}
+
 async fn run_shard(
     mut shard: Shard,
-    tx: mpsc::Sender<GatewayItem>,
+    tx: mpsc::Sender<RawGatewayItem>,
     mut shutdown: watch::Receiver<Option<CloseMode>>,
 ) {
     let id = shard.id();

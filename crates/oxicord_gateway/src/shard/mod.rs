@@ -20,7 +20,8 @@ use tokio::{
 pub use self::state::{CloseMode, ShardHandle, ShardState};
 use self::{ratelimit::CommandRatelimiter, state::ShardInfo};
 use crate::{
-    BoxError, BoxFuture, GatewayConfig, GatewayError, GatewayEvent, Session, ShardId, ShardSender,
+    BoxError, BoxFuture, GatewayConfig, GatewayError, RawGatewayEvent, Session, ShardId,
+    ShardSender,
     connection::{Connection, Received},
 };
 use heartbeat::Heartbeat;
@@ -74,7 +75,7 @@ pub struct Shard {
     identify: Option<BoxFuture<'static, Result<(), BoxError>>>,
     hello_deadline: Option<Instant>,
 
-    events: VecDeque<GatewayEvent>,
+    events: VecDeque<RawGatewayEvent>,
     attempts: u32,
     extra_delay: Option<Duration>,
     fatal: Option<GatewayCloseCode>,
@@ -137,7 +138,7 @@ impl Shard {
     ///
     /// An `Err` that isn't [fatal](GatewayError::is_fatal) is only informative, the
     /// shard recovers when called again.
-    pub async fn next_event(&mut self) -> Result<GatewayEvent, GatewayError> {
+    pub async fn next_event(&mut self) -> Result<RawGatewayEvent, GatewayError> {
         loop {
             if let Some(event) = self.events.pop_front() {
                 return Ok(event);
@@ -218,7 +219,7 @@ impl Shard {
                 self.connection = Some(conn);
                 self.hello_deadline = Some(Instant::now() + HELLO_TIMEOUT);
                 self.set_state(ShardState::AwaitingHello);
-                self.events.push_back(GatewayEvent::Connected);
+                self.events.push_back(RawGatewayEvent::Connected);
                 Ok(())
             }
             Err(e) => {
@@ -319,7 +320,7 @@ impl Shard {
 
         self.attempts = 0;
         self.set_state(ShardState::Ready);
-        self.events.push_back(GatewayEvent::Ready { resumed });
+        self.events.push_back(RawGatewayEvent::Ready { resumed });
         self.persist_session().await;
     }
 
@@ -424,7 +425,7 @@ impl Shard {
         self.identify = None;
         self.hello_deadline = None;
         self.set_state(ShardState::Disconnected);
-        self.events.push_back(GatewayEvent::Disconnected {
+        self.events.push_back(RawGatewayEvent::Disconnected {
             code,
             will_resume: resume && self.session.is_some(),
         });

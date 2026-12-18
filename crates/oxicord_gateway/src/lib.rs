@@ -18,9 +18,11 @@ pub use compression::Compression;
 pub use config::GatewayConfig;
 pub use constants::*;
 pub use error::GatewayError;
-pub use event::{Dispatch, EventFilter, GatewayEvent};
+pub use event::{
+    Dispatch, EventFilter, GatewayDispatch, GatewayDispatchData, GatewayEvent, RawGatewayEvent,
+};
 pub use future::{BoxError, BoxFuture};
-pub use gateway::{Gateway, GatewayItem};
+pub use gateway::{Gateway, GatewayItem, RawGatewayItem};
 pub use queue::{IdentifyQueue, IdentifyRequest, InMemoryIdentifyQueue};
 pub use session::{InMemorySessionStore, Session, SessionStore};
 pub use shard::{

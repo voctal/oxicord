@@ -7,7 +7,7 @@ use serde::Deserialize;
 use serde_json::value::RawValue;
 
 use super::{NORMAL_CLOSE, RESUMABLE_CLOSE, Shard, ShardState, ratelimit::CommandRatelimiter};
-use crate::{GatewayError, GatewayEvent, IdentifyRequest, Session, event::Dispatch};
+use crate::{GatewayError, IdentifyRequest, RawGatewayEvent, Session, event::Dispatch};
 
 /// A gateway payload, borrowing from the receive buffer.
 #[derive(Deserialize)]
@@ -111,11 +111,12 @@ impl Shard {
                 Some(data) => data.to_owned(),
                 None => RawValue::from_string("null".to_owned())?,
             };
-            self.events.push_back(GatewayEvent::Dispatch(Dispatch::new(
-                name,
-                frame.s.unwrap_or(0),
-                data,
-            )));
+            self.events
+                .push_back(RawGatewayEvent::Dispatch(Dispatch::new(
+                    name,
+                    frame.s.unwrap_or(0),
+                    data,
+                )));
         }
 
         Ok(())
