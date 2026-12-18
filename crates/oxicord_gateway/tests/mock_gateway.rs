@@ -14,7 +14,7 @@ use oxicord_api_types::v10::gateway::{
 };
 use oxicord_api_types::v10::user::PresenceStatus;
 use oxicord_gateway::{
-    BoxError, BoxFuture, CloseMode, Compression, Dispatch, EventFilter, Gateway, GatewayBuilder,
+    BoxError, BoxFuture, CloseMode, Compression, Dispatch, EventFilter, GatewayBuilder,
     GatewayError, GatewayEvent, IdentifyQueue, IdentifyRequest, InMemorySessionStore, Session,
     SessionStore, Shard, ShardId, ShardState,
 };
@@ -816,6 +816,7 @@ async fn gateway_runs_several_shards() {
         .unwrap();
 
     assert_eq!(gateway.shards().len(), 2);
+    gateway.start().unwrap();
 
     let mut peers = Vec::new();
     for _ in 0..2 {
@@ -870,6 +871,7 @@ async fn gateway_runs_several_shards() {
 async fn gateway_reports_fatal_errors_and_ends() {
     let server = Server::bind().await;
     let mut gateway = builder(&server, Compression::None).build().unwrap();
+    gateway.start().unwrap();
 
     let mut peer = server.accept().await;
     peer.send_hello(60_000).await;
@@ -897,11 +899,27 @@ async fn gateway_reports_fatal_errors_and_ends() {
 }
 
 #[tokio::test]
+async fn gateway_rejects_commands_before_start_and_starting_twice() {
+    let server = Server::bind().await;
+    let mut gateway = builder(&server, Compression::None).build().unwrap();
+
+    let presence = GatewayUpdatePresence::new(PresenceStatus::Online);
+    assert!(matches!(
+        gateway.update_presence(presence).await,
+        Err(GatewayError::NotStarted)
+    ));
+
+    gateway.start().unwrap();
+    assert!(matches!(gateway.start(), Err(GatewayError::AlreadyStarted)));
+    gateway.shutdown(CloseMode::Invalidate).await;
+}
+
+#[tokio::test]
 async fn starting_requires_a_runtime() {
-    let config = GatewayBuilder::new("token", GatewayIntents::GUILDS)
-        .into_config()
+    let mut gateway = GatewayBuilder::new("token", GatewayIntents::GUILDS)
+        .build()
         .unwrap();
-    let handle = std::thread::spawn(move || Gateway::start(config).map(|_| ()));
+    let handle = std::thread::spawn(move || gateway.start());
     assert!(matches!(
         handle.join().unwrap(),
         Err(GatewayError::NoRuntime)

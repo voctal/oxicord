@@ -24,6 +24,7 @@ pub struct GatewayConfig {
     pub(crate) event_buffer: usize,
     pub(crate) command_buffer: usize,
     pub(crate) connect_timeout: Duration,
+    pub(crate) request_timeout: Duration,
 }
 
 impl GatewayConfig {

@@ -1,0 +1,235 @@
+use std::{
+    collections::VecDeque,
+    fmt,
+    pin::Pin,
+    sync::Arc,
+    task::{Context, Poll},
+    time::Duration,
+};
+
+use futures_util::Stream;
+use oxicord_snowflake::GuildId;
+use tokio::{
+    sync::{mpsc, watch},
+    task::JoinSet,
+};
+
+use crate::{
+    CloseMode, GatewayConfig, GatewayError, GatewayEvent, Shard, ShardHandle, ShardId,
+    event::EventFilter,
+};
+
+mod commands;
+
+enum GatewayState {
+    Prepared {
+        shards: Vec<Shard>,
+        tx: mpsc::Sender<GatewayItem>,
+        shutdown_rx: watch::Receiver<Option<CloseMode>>,
+    },
+    Started,
+}
+
+/// What a [`Gateway`] yields: the shard an event comes from, and the event.
+pub type GatewayItem = (ShardId, Result<GatewayEvent, GatewayError>);
+
+/// A group of shards (cluster), each running on its own task, whose events are merged
+/// into a single stream.
+///
+/// A [fatal](GatewayError::is_fatal) error, such as an invalid token, is yielded
+/// once and stops the shard that got it. The other errors are informative.
+///
+/// A slow consumer slows the shards down: when the event buffer is full they stop
+/// reading from the websocket, and don't heartbeat either. Handling the events in
+/// other tasks is recommended if they take long.
+///
+/// Dropping the gateway aborts the shards, use [`Gateway::shutdown`] to close
+/// their connections properly.
+pub struct Gateway {
+    rx: mpsc::Receiver<GatewayItem>,
+    pending: VecDeque<GatewayItem>,
+    state: GatewayState,
+    handles: Vec<ShardHandle>,
+    total_shards: u32,
+    event_filter: EventFilter,
+    request_timeout: Duration,
+    shutdown: watch::Sender<Option<CloseMode>>,
+    tasks: JoinSet<()>,
+}
+
+impl Gateway {
+    /// Prepares the gateway and its shard runners without spawning tasks.
+    pub fn new(config: GatewayConfig) -> Self {
+        let config = Arc::new(config);
+        let (tx, rx) = mpsc::channel(config.event_buffer);
+        let (shutdown, shutdown_rx) = watch::channel(None);
+        let total_shards = config.total_shards;
+        let event_filter = config.event_filter;
+        let request_timeout = config.request_timeout;
+        let mut pending_shards = Vec::with_capacity(config.shards.len());
+        let mut handles = Vec::with_capacity(config.shards.len());
+
+        for id in config.shard_ids() {
+            let shard = Shard::new(id, Arc::clone(&config));
+            handles.push(shard.handle());
+            pending_shards.push(shard);
+        }
+
+        Self {
+            rx,
+            pending: VecDeque::new(),
+            state: GatewayState::Prepared {
+                shards: pending_shards,
+                tx,
+                shutdown_rx,
+            },
+            handles,
+            total_shards,
+            event_filter,
+            request_timeout,
+            shutdown,
+            tasks: JoinSet::new(),
+        }
+    }
+
+    /// Spawns the prepared shard runners.
+    ///
+    /// Must be called from within a Tokio runtime. A gateway can only be started once.
+    pub fn start(&mut self) -> Result<(), GatewayError> {
+        tokio::runtime::Handle::try_current().map_err(|_| GatewayError::NoRuntime)?;
+
+        let prepared = match std::mem::replace(&mut self.state, GatewayState::Started) {
+            GatewayState::Prepared {
+                shards,
+                tx,
+                shutdown_rx,
+            } => (shards, tx, shutdown_rx),
+            GatewayState::Started => return Err(GatewayError::AlreadyStarted),
+        };
+        let (shards, tx, shutdown_rx) = prepared;
+
+        for shard in shards {
+            self.tasks
+                .spawn(run_shard(shard, tx.clone(), shutdown_rx.clone()));
+        }
+
+        drop(tx);
+        Ok(())
+    }
+
+    /// Waits for the next event of any shard, `None` once every shard stopped.
+    pub async fn next(&mut self) -> Option<GatewayItem> {
+        loop {
+            let item = match self.pending.pop_front() {
+                Some(item) => item,
+                None => self.rx.recv().await?,
+            };
+            if self.event_is_visible(&item) {
+                return Some(item);
+            }
+        }
+    }
+
+    /// The shards run by this gateway.
+    pub fn shards(&self) -> &[ShardHandle] {
+        &self.handles
+    }
+
+    /// Get a shard by its id.
+    pub fn shard(&self, id: ShardId) -> Option<&ShardHandle> {
+        self.handles.iter().find(|handle| handle.id() == id)
+    }
+
+    /// The shard that receives the events of a guild, if this gateway runs it.
+    pub fn shard_for_guild(&self, guild_id: GuildId) -> Option<&ShardHandle> {
+        self.shard(ShardId::for_guild(guild_id, self.total_shards))
+    }
+
+    fn ensure_started(&self) -> Result<(), GatewayError> {
+        match self.state {
+            GatewayState::Started => Ok(()),
+            GatewayState::Prepared { .. } => Err(GatewayError::NotStarted),
+        }
+    }
+
+    fn event_is_visible(&self, item: &GatewayItem) -> bool {
+        !matches!(
+            &item.1,
+            Ok(GatewayEvent::Dispatch(dispatch))
+                if !self.event_filter.contains(dispatch.kind())
+        )
+    }
+
+    /// Closes every shard and waits for them to be done.
+    pub async fn shutdown(mut self, mode: CloseMode) {
+        let _ = self.shutdown.send(Some(mode));
+        while self.tasks.join_next().await.is_some() {}
+    }
+}
+
+impl fmt::Debug for Gateway {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Gateway")
+            .field("total_shards", &self.total_shards)
+            .field("started", &matches!(self.state, GatewayState::Started))
+            .finish_non_exhaustive()
+    }
+}
+
+impl Stream for Gateway {
+    type Item = GatewayItem;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        loop {
+            let this = self.as_mut().get_mut();
+            if let Some(item) = this.pending.pop_front() {
+                if this.event_is_visible(&item) {
+                    return Poll::Ready(Some(item));
+                }
+                continue;
+            }
+
+            match this.rx.poll_recv(cx) {
+                Poll::Ready(Some(item)) if this.event_is_visible(&item) => {
+                    return Poll::Ready(Some(item));
+                }
+                Poll::Ready(Some(_)) => continue,
+                other => return other,
+            }
+        }
+    }
+}
+
+async fn run_shard(
+    mut shard: Shard,
+    tx: mpsc::Sender<GatewayItem>,
+    mut shutdown: watch::Receiver<Option<CloseMode>>,
+) {
+    let id = shard.id();
+
+    loop {
+        let item = tokio::select! {
+            biased;
+            _ = shutdown.changed() => break,
+            item = shard.next_event() => item,
+        };
+        let fatal = matches!(&item, Err(e) if e.is_fatal());
+
+        tokio::select! {
+            biased;
+            _ = shutdown.changed() => break,
+            sent = tx.send((id, item)) => {
+                if sent.is_err() {
+                    break;
+                }
+            }
+        }
+
+        if fatal {
+            return;
+        }
+    }
+
+    let mode = shutdown.borrow().unwrap_or_default();
+    shard.close(mode).await;
+}

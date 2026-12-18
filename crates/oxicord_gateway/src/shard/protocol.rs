@@ -101,7 +101,12 @@ impl Shard {
             _ => {}
         }
 
-        if self.config.event_filter.contains(event) {
+        if self.config.event_filter.contains(event)
+            || matches!(
+                event,
+                GatewayDispatchEvent::GuildMembersChunk | GatewayDispatchEvent::SoundboardSounds
+            )
+        {
             let data = match frame.d {
                 Some(data) => data.to_owned(),
                 None => RawValue::from_string("null".to_owned())?,
