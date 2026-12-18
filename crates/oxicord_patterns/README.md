@@ -22,5 +22,5 @@ let id = "123456789012345678";
 let input = format!("<@{id}>");
 let caps = USER_PATTERN.captures(&input).unwrap();
 
-assert_eq!(&caps["id"], ID);
+assert_eq!(&caps["id"], id);
 ```
