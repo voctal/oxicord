@@ -12,18 +12,21 @@ use crate::{
 
 /// A builder for [`Gateway`].
 ///
-/// When configured, use [`GatewayBuilder::build`] to build and start a [`Gateway`],
-/// or [`GatewayBuilder::into_config`] to build the config ([`GatewayConfig`]) only.
+/// Apply optional bot information, then use [`GatewayBuilder::build`] to prepare a
+/// [`Gateway`]. Call [`Gateway::start`] to spawn its shard runners.
 ///
 /// ```no_run
 /// # use oxicord_api_types::v10::gateway::{GatewayDispatchEvent, GatewayIntents, GatewayActivity, GatewayUpdatePresence};
+/// # use oxicord_api_types::v10::gateway::ApiGatewayBotInfo;
 /// # use oxicord_api_types::v10::user::PresenceStatus;
 /// # use oxicord_gateway::{GatewayBuilder, EventFilter};
+/// # let bot_info: ApiGatewayBotInfo = unimplemented!();
 ///
 /// let intents =
 ///     GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES | GatewayIntents::DIRECT_MESSAGES;
 ///
 /// let mut gateway = GatewayBuilder::new("token", intents)
+///     .bot_info(&bot_info)
 ///     .presence(
 ///         GatewayUpdatePresence::new(PresenceStatus::Online)
 ///             .with_activity(GatewayActivity::playing("with oxicord")),
@@ -37,6 +40,7 @@ use crate::{
 ///     ]))
 ///     .build()
 ///     .expect("invalid gateway configuration");
+/// gateway.start().expect("failed to start gateway");
 /// ```
 ///
 /// - See <https://docs.discord.com/developers/events/gateway>
@@ -52,6 +56,7 @@ pub struct GatewayBuilder {
     event_buffer: usize,
     command_buffer: usize,
     connect_timeout: Duration,
+    request_timeout: Duration,
     // Identify Payload
     token: String,
     properties: GatewayIdentifyConnectionProperties,
@@ -75,6 +80,7 @@ impl GatewayBuilder {
             event_buffer: 1024,
             command_buffer: 32,
             connect_timeout: Duration::from_secs(15),
+            request_timeout: Duration::from_secs(15),
             token: token.into(),
             properties: GatewayIdentifyConnectionProperties {
                 os: OS.to_owned(),
@@ -193,6 +199,12 @@ impl GatewayBuilder {
         self
     }
 
+    /// How long gateway requests wait for their dispatch responses.
+    pub fn request_timeout(mut self, timeout: Duration) -> Self {
+        self.request_timeout = timeout;
+        self
+    }
+
     /// Validates the configuration.
     ///
     /// Useful to run a [`Shard`](crate::Shard) yourself, see [`GatewayBuilder::build`] otherwise.
@@ -238,14 +250,13 @@ impl GatewayBuilder {
             event_buffer: self.event_buffer,
             command_buffer: self.command_buffer,
             connect_timeout: self.connect_timeout,
+            request_timeout: self.request_timeout,
         })
     }
 
-    /// Starts the shards, which connect in the background.
-    ///
-    /// Must be called from within a Tokio runtime.
+    /// Builds a gateway with its shard runners prepared but not started.
     pub fn build(self) -> Result<Gateway, GatewayError> {
-        Gateway::start(self.into_config()?)
+        Ok(Gateway::new(self.into_config()?))
     }
 }
 

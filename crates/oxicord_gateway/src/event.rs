@@ -1,11 +1,14 @@
-use oxicord_api_types::v10::gateway::GatewayDispatchEvent;
+use oxicord_api_types::v10::gateway::{
+    GatewayDispatchEvent, GatewayGuildCreate, GatewayMessageCreate, GatewayRateLimitedDispatchData,
+    GatewayReadyDispatchData,
+};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
-/// An event yielded by a [`Shard`](crate::Shard).
+/// An event yielded by a [`Shard`](crate::Shard), before dispatch payload decoding.
 #[derive(Debug)]
 #[non_exhaustive]
-pub enum GatewayEvent {
+pub enum RawGatewayEvent {
     /// The websocket is open, the shard is waiting for the `Hello`.
     Connected,
     /// The shard's gateway session became ready after `READY` or `RESUMED`.
@@ -77,6 +80,100 @@ impl Dispatch {
     /// Deserializes the event data. Borrowing types (`&str`, `Cow<str>`) work too.
     pub fn decode<'a, T: Deserialize<'a>>(&'a self) -> serde_json::Result<T> {
         serde_json::from_str(self.data.get())
+    }
+}
+
+/// An event yielded by a [`Gateway`](crate::Gateway), with known dispatch payloads decoded.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum GatewayEvent {
+    /// The websocket is open, the shard is waiting for the `Hello`.
+    Connected,
+    /// The shard's gateway session became ready after `READY` or `RESUMED`.
+    ///
+    /// `resumed` is true when the existing session was resumed.
+    Ready { resumed: bool },
+    /// The connection was lost, the shard reconnects on the next poll.
+    Disconnected {
+        code: Option<u16>,
+        will_resume: bool,
+    },
+    /// A Discord dispatch event.
+    Dispatch(GatewayDispatch),
+}
+
+/// A dispatch event, with its event name and sequence number.
+#[derive(Debug)]
+pub struct GatewayDispatch {
+    kind: GatewayDispatchEvent,
+    sequence: u64,
+    data: GatewayDispatchData,
+}
+
+impl GatewayDispatch {
+    pub fn kind(&self) -> GatewayDispatchEvent {
+        self.kind
+    }
+
+    /// The event name, including names unknown to this version of the crate.
+    pub fn name(&self) -> &str {
+        match &self.data {
+            GatewayDispatchData::Raw(dispatch) => dispatch.name(),
+            _ => self.kind.name(),
+        }
+    }
+
+    pub fn sequence(&self) -> u64 {
+        self.sequence
+    }
+
+    pub fn data(&self) -> &GatewayDispatchData {
+        &self.data
+    }
+}
+
+/// A typed dispatch payload, or the original raw dispatch when no type is available.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum GatewayDispatchData {
+    Ready(Box<GatewayReadyDispatchData>),
+    RateLimited(GatewayRateLimitedDispatchData),
+    GuildCreate(Box<GatewayGuildCreate>),
+    MessageCreate(Box<GatewayMessageCreate>),
+    Raw(Dispatch),
+}
+
+impl RawGatewayEvent {
+    pub(crate) fn into_typed(self) -> serde_json::Result<GatewayEvent> {
+        match self {
+            Self::Connected => Ok(GatewayEvent::Connected),
+            Self::Ready { resumed } => Ok(GatewayEvent::Ready { resumed }),
+            Self::Disconnected { code, will_resume } => {
+                Ok(GatewayEvent::Disconnected { code, will_resume })
+            }
+            Self::Dispatch(dispatch) => {
+                let kind = dispatch.kind();
+                let sequence = dispatch.sequence();
+                let data = match kind {
+                    GatewayDispatchEvent::Ready => GatewayDispatchData::Ready(dispatch.decode()?),
+                    GatewayDispatchEvent::RateLimited => {
+                        GatewayDispatchData::RateLimited(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildCreate => {
+                        GatewayDispatchData::GuildCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessageCreate => {
+                        GatewayDispatchData::MessageCreate(dispatch.decode()?)
+                    }
+                    _ => GatewayDispatchData::Raw(dispatch),
+                };
+                Ok(GatewayEvent::Dispatch(GatewayDispatch {
+                    kind,
+                    sequence,
+                    data,
+                }))
+            }
+        }
     }
 }
 
@@ -187,5 +284,60 @@ mod tests {
         let dispatch = Dispatch::new("MESSAGE_CREATE", 1, data);
 
         assert_eq!(dispatch.decode::<Content<'_>>().unwrap().content, "hi");
+    }
+
+    #[test]
+    fn typed_dispatch_decodes_message_create_without_a_type_parameter() {
+        let data = RawValue::from_string(
+            r#"{
+                "id":"2",
+                "channel_id":"3",
+                "author":{"id":"1","username":"bot","discriminator":"0","global_name":null,"avatar":null},
+                "content":"hello",
+                "timestamp":"2026-01-01T00:00:00Z",
+                "edited_timestamp":null,
+                "tts":false,
+                "mention_everyone":false,
+                "mentions":[],
+                "mention_roles":[],
+                "attachments":[],
+                "embeds":[],
+                "pinned":false,
+                "type":0,
+                "guild_id":"5",
+                "channel_type":0
+            }"#
+            .into(),
+        )
+        .unwrap();
+        let raw = RawGatewayEvent::Dispatch(Dispatch::new("MESSAGE_CREATE", 7, data));
+
+        let GatewayEvent::Dispatch(dispatch) = raw.into_typed().unwrap() else {
+            panic!("expected a dispatch");
+        };
+        assert_eq!(dispatch.kind(), GatewayDispatchEvent::MessageCreate);
+        assert_eq!(dispatch.name(), "MESSAGE_CREATE");
+        assert_eq!(dispatch.sequence(), 7);
+        assert!(matches!(
+            dispatch.data(),
+            GatewayDispatchData::MessageCreate(message) if message.message.content == "hello"
+        ));
+    }
+
+    #[test]
+    fn typed_dispatch_preserves_unmodeled_payloads() {
+        let data = RawValue::from_string(r#"{"value":1}"#.into()).unwrap();
+        let raw = RawGatewayEvent::Dispatch(Dispatch::new("SOMETHING_NEW", 8, data));
+
+        let GatewayEvent::Dispatch(dispatch) = raw.into_typed().unwrap() else {
+            panic!("expected a dispatch");
+        };
+        assert_eq!(dispatch.kind(), GatewayDispatchEvent::Unknown);
+        assert_eq!(dispatch.name(), "SOMETHING_NEW");
+        assert_eq!(dispatch.sequence(), 8);
+        assert!(matches!(
+            dispatch.data(),
+            GatewayDispatchData::Raw(raw) if raw.raw().get() == r#"{"value":1}"#
+        ));
     }
 }

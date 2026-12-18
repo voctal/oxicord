@@ -1,9 +1,12 @@
 //! Gateway types, behind the `gateway` feature.
 
 use crate::v10::{
-    guild::ApiUnavailableGuild,
+    application::ApplicationFlags,
+    channel::{ApiChannel, ApiMessage, ChannelType},
+    guild::{ApiGuild, ApiGuildMember, ApiPartialGuildMember, ApiUnavailableGuild},
     user::{ApiUser, PresenceStatus},
 };
+use jiff::Timestamp;
 use oxicord_macros::{discord_bitflags, discord_enum, discord_str_enum, discord_type};
 use oxicord_snowflake::{ApplicationId, ChannelId, EmojiId, GuildId, UserId};
 use serde::Serialize;
@@ -1049,7 +1052,72 @@ pub struct GatewayReadyDispatchData {
 #[discord_type]
 pub struct GatewayReadyApplication {
     pub id: ApplicationId,
-    pub flags: Option<u64>,
+    #[serde(with = "crate::serde_utils::stringified_option")]
+    pub flags_new: Option<ApplicationFlags>,
+}
+
+/// The `d` payload of a `GUILD_CREATE` dispatch event.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+pub enum GatewayGuildCreate {
+    /// A guild becoming available or newly joined.
+    Available(GatewayGuildCreateAvailable),
+    /// A guild that is currently unavailable.
+    Unavailable(ApiUnavailableGuild),
+}
+
+/// An available guild sent in a `GUILD_CREATE` dispatch.
+#[discord_type]
+pub struct GatewayGuildCreateAvailable {
+    /// The guild object.
+    #[serde(flatten)]
+    pub guild: ApiGuild,
+    /// When this guild was joined.
+    pub joined_at: Timestamp,
+    /// Whether this is considered a large guild.
+    pub large: bool,
+    /// Whether the guild is unavailable due to an outage.
+    pub unavailable: Option<bool>,
+    /// Total number of members in this guild.
+    pub member_count: u32,
+    /// Voice states for members currently in voice channels. These objects omit `guild_id`.
+    #[serde(default)]
+    pub voice_states: Vec<serde_json::Value>,
+    /// Members included with this guild payload.
+    #[serde(default)]
+    pub members: Vec<ApiGuildMember>,
+    /// Channels included with this guild payload.
+    #[serde(default)]
+    pub channels: Vec<ApiChannel>,
+    /// Active threads included with this guild payload.
+    #[serde(default)]
+    pub threads: Vec<ApiChannel>,
+    /// Presence updates included with this guild payload.
+    #[serde(default)]
+    pub presences: Vec<serde_json::Value>,
+    /// Stage instances included with this guild payload.
+    #[serde(default)]
+    pub stage_instances: Vec<serde_json::Value>,
+    /// Scheduled events included with this guild payload.
+    #[serde(default)]
+    pub guild_scheduled_events: Vec<serde_json::Value>,
+    /// Soundboard sounds included with this guild payload.
+    #[serde(default)]
+    pub soundboard_sounds: Vec<serde_json::Value>,
+}
+
+/// The `d` payload of a `MESSAGE_CREATE` dispatch event.
+#[discord_type]
+pub struct GatewayMessageCreate {
+    /// The message object.
+    #[serde(flatten)]
+    pub message: ApiMessage,
+    /// The guild the message was sent in, when applicable.
+    pub guild_id: Option<GuildId>,
+    /// Member properties for the message author.
+    pub member: Option<ApiPartialGuildMember>,
+    /// The channel type, when included.
+    pub channel_type: Option<ChannelType>,
 }
 
 /// The `d` payload of the `RATE_LIMITED` dispatch event.
@@ -1070,7 +1138,9 @@ pub struct GatewayRateLimitedDispatchData {
 #[discord_type]
 #[derive(Default)]
 pub struct GatewayRateLimitedMeta {
+    /// ID of the guild to get members for.
     pub guild_id: Option<GuildId>,
+    /// nonce to identify the Guild Members Chunk response.
     pub nonce: Option<String>,
 }
 
@@ -1103,13 +1173,20 @@ mod events_tests {
     #[test]
     fn parses_ready() {
         let ready: GatewayReadyDispatchData = serde_json::from_str(
-            r#"{"v":10,"user":{"id":"1","username":"bot","discriminator":"0","global_name":null,"avatar":null,"bot":true},"guilds":[{"id":"2","unavailable":true}],"session_id":"abc","resume_gateway_url":"wss://resume.discord.gg","application":{"id":"1","flags":0}}"#,
+            r#"{"v":10,"user":{"id":"1","username":"bot","discriminator":"0","global_name":null,"avatar":null,"bot":true},"guilds":[{"id":"2","unavailable":true}],"session_id":"abc","resume_gateway_url":"wss://resume.discord.gg","application":{"id":"1","flags_new":"4096"}}"#,
         )
         .unwrap();
 
         assert_eq!(ready.session_id, "abc");
         assert_eq!(ready.guilds.len(), 1);
         assert_eq!(ready.shard, None);
+        assert_eq!(
+            ready.application.flags_new,
+            Some(ApplicationFlags::GATEWAY_PRESENCE)
+        );
+
+        let application = serde_json::to_value(ready.application).unwrap();
+        assert_eq!(application["flags_new"], "4096");
     }
 
     #[test]
@@ -1121,5 +1198,97 @@ mod events_tests {
 
         assert_eq!(data.opcode, GatewayOpcode::RequestGuildMembers);
         assert_eq!(data.meta.nonce.as_deref(), Some("n"));
+    }
+
+    #[test]
+    fn parses_unavailable_guild_create() {
+        let guild: GatewayGuildCreate =
+            serde_json::from_str(r#"{"id":"2","unavailable":true}"#).unwrap();
+
+        assert!(matches!(guild, GatewayGuildCreate::Unavailable(_)));
+    }
+
+    #[test]
+    fn parses_available_guild_create_with_flattened_guild() {
+        let guild: GatewayGuildCreate = serde_json::from_str(
+            r#"{
+                "id":"2",
+                "name":"guild",
+                "owner_id":"1",
+                "afk_timeout":300,
+                "verification_level":0,
+                "default_message_notifications":0,
+                "explicit_content_filter":0,
+                "features":[],
+                "mfa_level":0,
+                "system_channel_flags":0,
+                "premium_tier":0,
+                "preferred_locale":"en-US",
+                "nsfw_level":0,
+                "premium_progress_bar_enabled":false,
+                "joined_at":"2026-01-01T00:00:00Z",
+                "large":false,
+                "member_count":1,
+                "voice_states":[],
+                "members":[],
+                "channels":[],
+                "threads":[],
+                "presences":[],
+                "stage_instances":[],
+                "guild_scheduled_events":[],
+                "soundboard_sounds":[]
+            }"#,
+        )
+        .unwrap();
+
+        let GatewayGuildCreate::Available(guild) = guild else {
+            panic!("expected an available guild");
+        };
+        assert_eq!(guild.guild.name, "guild");
+        assert_eq!(guild.member_count, 1);
+        assert!(guild.unavailable.is_none());
+    }
+
+    #[test]
+    fn parses_message_create_extras_and_mention_member() {
+        let event: GatewayMessageCreate = serde_json::from_str(
+            r#"{
+                "id":"2",
+                "channel_id":"3",
+                "author":{"id":"1","username":"bot","discriminator":"0","global_name":null,"avatar":null},
+                "content":"hello",
+                "timestamp":"2026-01-01T00:00:00Z",
+                "edited_timestamp":null,
+                "tts":false,
+                "mention_everyone":false,
+                "mentions":[{"id":"4","username":"user","discriminator":"0","global_name":null,"avatar":null,"member":{"roles":[]}}],
+                "mention_roles":[],
+                "attachments":[],
+                "embeds":[],
+                "pinned":false,
+                "type":0,
+                "guild_id":"5",
+                "member":{"roles":[],"nick":"member"},
+                "channel_type":0
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(event.guild_id, Some(GuildId::new(5)));
+        assert_eq!(
+            event
+                .member
+                .as_ref()
+                .and_then(|member| member.nick.as_deref()),
+            Some("member")
+        );
+        assert_eq!(
+            event.message.mentions[0]
+                .member
+                .as_ref()
+                .map(|member| member.roles.len()),
+            Some(0)
+        );
+        assert!(event.channel_type.is_some());
     }
 }

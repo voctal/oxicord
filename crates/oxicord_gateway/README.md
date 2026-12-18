@@ -16,9 +16,9 @@ Most types (opcodes, intents, close codes, commands...) are in `oxicord_api_type
 
 ### Connect and process gateway events
 
-This example fetches Discord recommended shard configuration, starts the gateway, and prints dispatch event names.
+This example fetches Discord recommended shard configuration, starts the gateway, and reads typed dispatches.
 
-```rust
+```ignore
 let token = std::env::var("TOKEN").expect("the TOKEN environment variable is not set");
 
 // Fetch the bot info & recommended number of shards
@@ -34,10 +34,16 @@ let mut gateway = GatewayBuilder::new(token, intents)
     .bot_info(&bot_info)
     .build()
     .expect("failed to build gateway");
+gateway.start().expect("failed to start gateway");
 
 while let Some((shard_id, event)) = gateway.next().await {
     match event {
-        Ok(GatewayEvent::Dispatch(dispatch)) => println!("[{shard_id}] {}", dispatch.name()),
+        Ok(GatewayEvent::Dispatch(dispatch)) => match dispatch.data() {
+            GatewayDispatchData::MessageCreate(message) => {
+                println!("[{shard_id}] message: {}", message.message.content)
+            }
+            _ => println!("[{shard_id}] {}", dispatch.name()),
+        },
         Ok(_) => {}
         Err(error) => {
             eprintln!("[{shard_id}] {error}");
@@ -50,14 +56,21 @@ while let Some((shard_id, event)) = gateway.next().await {
 }
 ```
 
+`GUILD_CREATE` and `MESSAGE_CREATE` dispatches are decoded into their API types, as are `READY`
+and `RATE_LIMITED`. Other dispatches remain available through `GatewayDispatchData::Raw`.
+Use `Gateway::next_raw` when you want to handle the original raw dispatch payload yourself.
+
 See the `examples` folder for runnable examples.
 
 ### Get shard latency
 
 Latency is `None` until the shard has completed a heartbeat.
 
-```rust
-let mut gateway = GatewayBuilder::new(token, intents).build()?;
+```ignore
+let mut gateway = GatewayBuilder::new(token, intents)
+    .bot_info(&bot_info)
+    .build()?;
+gateway.start()?;
 
 for shard in gateway.shards() {
     println!("Latency of shard {}: {:?}", shard.id(), shard.latency());
@@ -69,7 +82,7 @@ for shard in gateway.shards() {
 You can use a shard sender to send gateway commands. This example requests all members of a guild. You need the `GUILD_MEMBERS` intent.
 Discord returns the members in `GUILD_MEMBERS_CHUNK` dispatches.
 
-```rust
+```ignore
 use oxicord_api_types::v10::gateway::GatewayRequestGuildMembers;
 use oxicord_snowflake::GuildId;
 
@@ -93,16 +106,20 @@ processes or machines, assign each process a disjoint range of shard IDs.
 
 Use the same total shard count on every process, and assign each shard to exactly one process:
 
-```rust
+```ignore
 // Server 1
 GatewayBuilder::new(token, intents)
+    .bot_info(&bot_info)
     .shards(0..8, 16)
     .build()?;
+// Call `start()` on the built gateway.
 
 // Server 2
 GatewayBuilder::new(token, intents)
+    .bot_info(&bot_info)
     .shards(8..16, 16)
     .build()?;
+// Call `start()` on the built gateway.
 ```
 
 For a multi-process bot:

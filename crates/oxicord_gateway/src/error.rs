@@ -52,6 +52,15 @@ pub enum GatewayError {
 
     #[error("a gateway must be started from within a tokio runtime")]
     NoRuntime,
+
+    #[error("the gateway has already been started")]
+    AlreadyStarted,
+
+    #[error("the gateway has not been started")]
+    NotStarted,
+
+    #[error("the gateway does not run the shard for this guild")]
+    ShardNotFound,
 }
 
 impl GatewayError {
