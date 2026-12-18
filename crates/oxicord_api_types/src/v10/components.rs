@@ -327,6 +327,18 @@ pub struct ApiThumbnailComponent {
     pub description: Option<String>,
     /// Whether the thumbnail should be a spoiler (blurred out).
     pub spoiler: Option<bool>,
+    /// A thumbnail size. Defaults to 0 (Large Responsive).
+    pub size: Option<ThumbnailSize>,
+}
+
+/// See <https://docs.discord.com/developers/components/reference#thumbnail>
+#[discord_enum(u8)]
+pub enum ThumbnailSize {
+    LargeResponsive = 0,
+    Large = 1,
+    MediumResponsive = 2,
+    Medium = 3,
+    Small = 4,
 }
 
 /// See <https://docs.discord.com/developers/components/reference#media-gallery>
