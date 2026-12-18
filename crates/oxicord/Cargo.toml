@@ -13,3 +13,7 @@ oxicord_rest.workspace = true
 oxicord_gateway.workspace = true
 oxicord_api_types = { workspace = true, features = ["gateway"] }
 oxicord_snowflake.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
