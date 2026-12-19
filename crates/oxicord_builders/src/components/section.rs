@@ -1,6 +1,6 @@
 use oxicord_api_types::v10::components::{ApiComponent, ApiSectionComponent, ComponentType};
 
-use crate::{ButtonBuilder, TextDisplayBuilder, ThumbnailBuilder};
+use crate::{ButtonBuilder, OverflowMenuBuilder, TextDisplayBuilder, ThumbnailBuilder};
 
 /// Builder for sections.
 ///
@@ -70,6 +70,8 @@ impl SectionBuilder {
             button_accessory_with(): ButtonBuilder = ButtonBuilder::new() => Button;
             /// Sets a thumbnail component as the accessory of this section.
             thumbnail_accessory_with(url: impl Into<String>): ThumbnailBuilder = ThumbnailBuilder::new(url) => Thumbnail;
+            /// Sets an overflow menu component as the accessory of this section.
+            overflow_menu_accessory_with(): OverflowMenuBuilder = OverflowMenuBuilder::new() => OverflowMenu;
         }
     }
 

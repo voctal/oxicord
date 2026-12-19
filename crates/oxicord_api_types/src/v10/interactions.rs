@@ -360,6 +360,7 @@ pub enum ApiModalSubmitComponent {
     RadioGroup(ApiModalSubmitRadioGroupComponent),
     CheckboxGroup(ApiModalSubmitCheckboxGroupComponent),
     Checkbox(ApiModalSubmitCheckboxComponent),
+    ColorPicker(ApiModalSubmitColorPickerComponent),
 }
 
 /// An action row of a submitted modal. Deprecated in modals, in favor of [`ApiModalSubmitLabelComponent`].
@@ -571,6 +572,23 @@ pub struct ApiModalSubmitCheckboxComponent {
     pub custom_id: String,
     /// The state of the checkbox (`true` if checked, `false` if unchecked).
     pub value: bool,
+}
+
+/// A Color Picker of a submitted modal.
+///
+/// See <https://docs.discord.com/developers/components/reference#color-picker-color-picker-interaction-response-structure>
+#[discord_type]
+pub struct ApiModalSubmitColorPickerComponent {
+    /// `28` for a Color Picker.
+    #[serde(rename = "type")]
+    pub kind: ComponentType,
+    /// Unique identifier for the component.
+    pub id: i32,
+    /// Developer-defined identifier for the input; 1-100 characters.
+    pub custom_id: String,
+    /// The selected color as an RGB integer, or `null` if `required` is `false` and no color is selected.
+    #[nullable]
+    pub value: Option<u32>,
 }
 
 /// The objects whose ids are used in an interaction or message.
@@ -1351,7 +1369,12 @@ mod tests {
                         "id": 4,
                         "component": { "type": 21, "id": 5, "custom_id": "radio", "value": null }
                     },
-                    { "type": 99, "id": 6, "future": true }
+                    {
+                        "type": 18,
+                        "id": 6,
+                        "component": { "type": 28, "id": 7, "custom_id": "color", "value": null }
+                    },
+                    { "type": 99, "id": 8, "future": true }
                 ]
             }),
         );
@@ -1366,8 +1389,16 @@ mod tests {
         assert!(
             matches!(&*label.component, ApiModalSubmitComponent::TextInput(input) if input.value == "Ferris")
         );
+        let ApiModalSubmitComponent::Label(color_label) = &data.components[3] else {
+            panic!("expected a label, got {:?}", data.components[3]);
+        };
         assert!(matches!(
-            data.components[3],
+            &*color_label.component,
+            ApiModalSubmitComponent::ColorPicker(color_picker)
+                if color_picker.value.is_none()
+        ));
+        assert!(matches!(
+            data.components[4],
             ApiModalSubmitComponent::Unknown(_)
         ));
         assert_eq!(serde_json::to_value(&modal).unwrap(), value);

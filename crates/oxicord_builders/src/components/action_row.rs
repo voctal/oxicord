@@ -1,8 +1,8 @@
 use oxicord_api_types::v10::components::{ApiActionRowComponent, ApiComponent, ComponentType};
 
 use crate::{
-    ButtonBuilder, ChannelSelectBuilder, MentionableSelectBuilder, RoleSelectBuilder,
-    StringSelectBuilder, UserSelectBuilder,
+    ButtonBuilder, ChannelSelectBuilder, MentionableSelectBuilder, OverflowMenuBuilder,
+    RoleSelectBuilder, StringSelectBuilder, UserSelectBuilder,
 };
 
 /// Builder for action rows.
@@ -64,6 +64,8 @@ impl ActionRowBuilder {
             mentionable_select_with(custom_id: String): MentionableSelectBuilder = MentionableSelectBuilder::new(custom_id) => MentionableSelect;
             /// Adds a channel select component to this action row.
             channel_select_with(custom_id: String): ChannelSelectBuilder = ChannelSelectBuilder::new(custom_id) => ChannelSelect;
+            /// Adds an overflow menu component to this action row.
+            overflow_menu_with(): OverflowMenuBuilder = OverflowMenuBuilder::new() => OverflowMenu;
         }
     }
 
