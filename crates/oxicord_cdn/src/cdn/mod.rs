@@ -51,7 +51,7 @@ impl Cdn {
     /// Builds a CDN URL.
     #[inline]
     pub fn build_cdn_url(&self, route: &str, options: CdnUrlOptions) -> String {
-        self.build_url_from(&self.media_proxy_url, route, options)
+        self.build_url_from(&self.cdn_url, route, options)
     }
 
     /// Builds a media URL.
