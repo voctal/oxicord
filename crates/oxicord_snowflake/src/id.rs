@@ -18,12 +18,6 @@ impl<T> Id<T> {
     /// Creates a new ID from its raw snowflake value.
     #[inline]
     pub const fn new(value: u64) -> Self {
-        Self::from_raw(value)
-    }
-
-    /// Creates a new ID from its raw snowflake value.
-    #[inline]
-    pub const fn from_raw(value: u64) -> Self {
         Self {
             value,
             _marker: PhantomData,
@@ -41,7 +35,7 @@ impl<T> Id<T> {
     /// This is a compile-time type conversion only.
     #[inline]
     pub const fn cast<U>(self) -> Id<U> {
-        Id::from_raw(self.value)
+        Id::new(self.value)
     }
 
     /// Creates the smallest snowflake for the given timestamp.
@@ -53,7 +47,7 @@ impl<T> Id<T> {
     /// Panics if the timestamp is before the Discord epoch.
     #[inline]
     pub const fn from_timestamp(timestamp: u64) -> Self {
-        Self::from_raw(timestamp_to_snowflake(timestamp))
+        Self::new(timestamp_to_snowflake(timestamp))
     }
 
     /// Returns the timestamp in milliseconds.
@@ -98,7 +92,7 @@ impl<T> Clone for Id<T> {
 impl<T> Default for Id<T> {
     #[inline]
     fn default() -> Self {
-        Self::from_raw(0)
+        Self::new(0)
     }
 }
 
@@ -157,7 +151,7 @@ impl<T> FromStr for Id<T> {
 
     #[inline]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(Self::from_raw(s.parse()?))
+        Ok(Self::new(s.parse()?))
     }
 }
 
@@ -181,8 +175,8 @@ impl<'de, T> Deserialize<'de> for Id<T> {
             Int(u64),
         }
         match StrOrInt::deserialize(deserializer)? {
-            StrOrInt::Str(s) => s.parse().map(Id::from_raw).map_err(D::Error::custom),
-            StrOrInt::Int(i) => Ok(Id::from_raw(i)),
+            StrOrInt::Str(s) => s.parse().map(Id::new).map_err(D::Error::custom),
+            StrOrInt::Int(i) => Ok(Id::new(i)),
         }
     }
 }
@@ -203,7 +197,7 @@ mod tests {
 
     #[test]
     fn serializes_as_string() {
-        let json = serde_json::to_string(&UserId::from_raw(123456789012345678)).unwrap();
+        let json = serde_json::to_string(&UserId::new(123456789012345678)).unwrap();
         assert_eq!(json, r#""123456789012345678""#);
     }
 
@@ -237,8 +231,8 @@ mod tests {
     }
 
     #[test]
-    fn from_raw() {
-        let id = UserId::from_raw(RAW);
+    fn new() {
+        let id = UserId::new(RAW);
 
         assert_eq!(id.get(), RAW);
     }
@@ -312,7 +306,7 @@ mod tests {
         let increment_part = 12u64;
         let process_part = 19u64 << 12;
 
-        let id = UserId::from_raw(timestamp_part | worker_part | increment_part | process_part);
+        let id = UserId::new(timestamp_part | worker_part | increment_part | process_part);
 
         assert_eq!(id.timestamp(), 100 + DISCORD_EPOCH);
         assert_eq!(id.worker_id(), 7);
@@ -325,7 +319,7 @@ mod tests {
         let timestamp_part = 100u64 << 22;
         let process_part = 13u64 << 12;
 
-        let id = UserId::from_raw(timestamp_part | process_part);
+        let id = UserId::new(timestamp_part | process_part);
 
         assert_eq!(id.process_id(), 13);
     }
@@ -335,7 +329,7 @@ mod tests {
         let timestamp_part = 100u64 << 22;
         let increment_part = 4095u64;
 
-        let id = UserId::from_raw(timestamp_part | increment_part);
+        let id = UserId::new(timestamp_part | increment_part);
 
         assert_eq!(id.increment(), 4095);
     }

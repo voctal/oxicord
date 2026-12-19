@@ -1465,7 +1465,7 @@ mod tests {
     #[test]
     fn update_member_body_distinguishes_null_from_missing() {
         let body = RestUpdateGuildMemberBody::new()
-            .roles([RoleId::from_raw(1)])
+            .roles([RoleId::new(1)])
             .null_communication_disabled_until();
 
         assert_eq!(

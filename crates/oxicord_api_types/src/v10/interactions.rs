@@ -1347,8 +1347,8 @@ mod tests {
     fn authorizing_integration_owners_uses_the_installation_types_as_keys() {
         let owners: ApiAuthorizingIntegrationOwners =
             serde_json::from_value(json!({ "0": "0", "1": "3" })).unwrap();
-        assert_eq!(owners.guild_install, Some(GuildId::from_raw(0)));
-        assert_eq!(owners.user_install, Some(UserId::from_raw(3)));
+        assert_eq!(owners.guild_install, Some(GuildId::new(0)));
+        assert_eq!(owners.user_install, Some(UserId::new(3)));
     }
 
     #[test]

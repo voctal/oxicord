@@ -43,7 +43,7 @@ let user_id: UserId;
 let user_id: Id<UserMarker>;
 ```
 
-If you have an ID in `u64`, use `Id::from_raw` to get the `Id`.
+If you have an ID in `u64`, use `Id::new` to get the `Id`.
 On an `Id`, use `.get` to get the inner `u64` value.
 
 ## Timestamps
