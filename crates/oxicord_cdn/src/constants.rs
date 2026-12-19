@@ -15,6 +15,7 @@ pub enum ImageExtension {
     Png,
     Jpeg,
     Gif,
+    Avif,
 }
 
 impl ImageExtension {
@@ -24,6 +25,7 @@ impl ImageExtension {
             Self::Png => "png",
             Self::Jpeg => "jpeg",
             Self::Gif => "gif",
+            Self::Avif => "avif",
         }
     }
 }
@@ -49,13 +51,6 @@ impl ImageSize {
     }
 }
 
-/// Options to build a CDN url.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct CdnUrlOptions {
-    pub extension: Option<ImageExtension>,
-    pub size: Option<ImageSize>,
-}
-
 /// Options to build an image URL.
 #[derive(Debug, Clone, Copy)]
 pub struct ImageUrlOptions {
@@ -71,6 +66,23 @@ impl Default for ImageUrlOptions {
             size: None,
             force_static: false,
         }
+    }
+}
+
+impl ImageUrlOptions {
+    pub const fn extension(mut self, extension: ImageExtension) -> Self {
+        self.extension = Some(extension);
+        self
+    }
+
+    pub const fn size(mut self, size: ImageSize) -> Self {
+        self.size = Some(size);
+        self
+    }
+
+    pub const fn force_static(mut self, force_static: bool) -> Self {
+        self.force_static = force_static;
+        self
     }
 }
 

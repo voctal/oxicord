@@ -1,6 +1,6 @@
 use url::Url;
 
-use crate::{CDN_URL, CdnUrlOptions, ImageExtension, ImageUrlOptions, MEDIA_PROXY_URL};
+use crate::{CDN_URL, ImageExtension, ImageSize, ImageUrlOptions, MEDIA_PROXY_URL};
 
 mod app;
 mod expression;
@@ -50,13 +50,13 @@ impl Default for Cdn {
 impl Cdn {
     /// Builds a CDN URL.
     #[inline]
-    pub fn build_cdn_url(&self, route: &str, options: CdnUrlOptions) -> String {
+    pub fn build_cdn_url(&self, route: &str, options: ImageUrlOptions) -> String {
         self.build_url_from(&self.cdn_url, route, options)
     }
 
     /// Builds a media URL.
     #[inline]
-    pub fn build_media_url(&self, route: &str, options: CdnUrlOptions) -> String {
+    pub fn build_media_url(&self, route: &str, options: ImageUrlOptions) -> String {
         self.build_url_from(&self.media_proxy_url, route, options)
     }
 
@@ -67,16 +67,25 @@ impl Cdn {
     /// # Panics
     ///
     /// Panics if the base URL is invalid.
-    pub fn build_url_from(&self, base: &str, route: &str, options: CdnUrlOptions) -> String {
+    #[inline]
+    pub fn build_url_from(&self, base: &str, route: &str, options: ImageUrlOptions) -> String {
         let extension = options.extension.unwrap_or(ImageExtension::Webp);
+        self.build_url_with_extension(base, route, extension.as_str(), options.size)
+    }
 
+    fn build_url_with_extension(
+        &self,
+        base: &str,
+        route: &str,
+        extension: &str,
+        size: Option<ImageSize>,
+    ) -> String {
         let base = base.trim_end_matches('/');
         let route = route.trim_start_matches('/');
-
-        let mut url = Url::parse(&format!("{base}/{route}.{}", extension.as_str()))
+        let mut url = Url::parse(&format!("{base}/{route}.{extension}"))
             .expect("Discord CDN base URL should always be valid");
 
-        if let Some(size) = options.size {
+        if let Some(size) = size {
             url.query_pairs_mut()
                 .append_pair("size", &size.as_u16().to_string());
         }
@@ -94,13 +103,7 @@ impl Cdn {
     pub fn build_dynamic_url(&self, route: &str, hash: &str, options: ImageUrlOptions) -> String {
         let animated = hash.starts_with("a_") && !options.force_static;
 
-        let mut url = self.build_cdn_url(
-            route,
-            CdnUrlOptions {
-                extension: options.extension,
-                size: options.size,
-            },
-        );
+        let mut url = self.build_cdn_url(route, options);
 
         if animated {
             let mut parsed =

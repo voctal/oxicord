@@ -1,6 +1,6 @@
 use oxicord_snowflake::{ChannelId, GuildId, RoleId, ScheduledEventId};
 
-use crate::{CdnUrlOptions, ImageUrlOptions};
+use crate::ImageUrlOptions;
 
 use super::Cdn;
 
@@ -12,7 +12,7 @@ impl Cdn {
         &self,
         channel_id: ChannelId,
         icon_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
         self.build_cdn_url(&format!("/channel-icons/{channel_id}/{icon_hash}"), options)
     }
@@ -24,7 +24,7 @@ impl Cdn {
         &self,
         role_id: RoleId,
         role_icon_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
         self.build_cdn_url(&format!("/role-icons/{role_id}/{role_icon_hash}"), options)
     }
@@ -32,17 +32,16 @@ impl Cdn {
     /// Generates a guild icon URL.
     ///
     /// <https://docs.discord.com/developers/reference#image-formatting-cdn-endpoints>
-    pub fn guild_icon(&self, guild_id: GuildId, icon_hash: &str, options: CdnUrlOptions) -> String {
-        let dynamic_options = ImageUrlOptions {
-            extension: options.extension,
-            size: options.size,
-            force_static: false,
-        };
-
+    pub fn guild_icon(
+        &self,
+        guild_id: GuildId,
+        icon_hash: &str,
+        options: ImageUrlOptions,
+    ) -> String {
         self.build_dynamic_url(
             &format!("/icons/{guild_id}/{icon_hash}"),
             icon_hash,
-            dynamic_options,
+            options,
         )
     }
 
@@ -53,18 +52,12 @@ impl Cdn {
         &self,
         guild_id: GuildId,
         banner_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
-        let dynamic_options = ImageUrlOptions {
-            extension: options.extension,
-            size: options.size,
-            force_static: false,
-        };
-
         self.build_dynamic_url(
             &format!("/banners/{guild_id}/{banner_hash}"),
             banner_hash,
-            dynamic_options,
+            options,
         )
     }
 
@@ -75,7 +68,7 @@ impl Cdn {
         &self,
         guild_id: GuildId,
         splash_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
         self.build_cdn_url(&format!("/splashes/{guild_id}/{splash_hash}"), options)
     }
@@ -87,7 +80,7 @@ impl Cdn {
         &self,
         guild_id: GuildId,
         splash_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
         self.build_cdn_url(
             &format!("/discovery-splashes/{guild_id}/{splash_hash}"),
@@ -102,7 +95,7 @@ impl Cdn {
         &self,
         scheduled_event_id: ScheduledEventId,
         cover_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
         self.build_cdn_url(
             &format!("/guild-events/{scheduled_event_id}/{cover_hash}"),
@@ -117,7 +110,7 @@ impl Cdn {
         &self,
         guild_id: GuildId,
         badge_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
         self.build_cdn_url(
             &format!("/guild-tag-badges/{guild_id}/{badge_hash}"),
