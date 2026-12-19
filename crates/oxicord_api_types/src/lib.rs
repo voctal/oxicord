@@ -3,3 +3,4 @@
 mod serde_utils;
 
 pub mod v10;
+pub mod voice;
