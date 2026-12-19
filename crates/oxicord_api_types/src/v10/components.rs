@@ -50,6 +50,14 @@ pub enum ComponentType {
     CheckboxGroup = 22,
     /// Single checkbox for yes/no choice.
     Checkbox = 23,
+    /// Expandable group of components.
+    Collapsible = 24,
+    /// Menu for additional actions.
+    OverflowMenu = 25,
+    /// Action item for an Overflow Menu.
+    MenuActionItem = 26,
+    /// Color selection input.
+    ColorPicker = 28,
 }
 
 /// Any component.
@@ -78,6 +86,10 @@ pub enum ApiComponent {
     CheckboxGroup(ApiCheckboxGroupComponent),
     Checkbox(ApiCheckboxComponent),
     Section(ApiSectionComponent),
+    Collapsible(ApiCollapsibleComponent),
+    OverflowMenu(ApiOverflowMenuComponent),
+    MenuActionItem(ApiMenuActionItem),
+    ColorPicker(ApiColorPickerComponent),
 }
 
 /// See <https://docs.discord.com/developers/components/reference#action-row>
@@ -327,6 +339,18 @@ pub struct ApiThumbnailComponent {
     pub description: Option<String>,
     /// Whether the thumbnail should be a spoiler (blurred out).
     pub spoiler: Option<bool>,
+    /// A thumbnail size. Defaults to 0 (Large Responsive).
+    pub size: Option<ThumbnailSize>,
+}
+
+/// See <https://docs.discord.com/developers/components/reference#thumbnail>
+#[discord_enum(u8)]
+pub enum ThumbnailSize {
+    LargeResponsive = 0,
+    Large = 1,
+    MediumResponsive = 2,
+    Medium = 3,
+    Small = 4,
 }
 
 /// See <https://docs.discord.com/developers/components/reference#media-gallery>
@@ -507,6 +531,106 @@ pub struct ApiCheckboxComponent {
     pub default: Option<bool>,
 }
 
+/// A Color Picker is an interactive component that allows users to choose a color in modals.
+///
+/// See <https://docs.discord.com/developers/components/reference#color-picker>
+#[discord_type]
+pub struct ApiColorPickerComponent {
+    #[serde(rename = "type")]
+    pub kind: ComponentType,
+    /// Optional identifier for component.
+    pub id: Option<i32>,
+    /// Developer-defined identifier for the input; 1-100 characters.
+    pub custom_id: String,
+    /// Whether a color is required to submit the modal (defaults to `true`).
+    pub required: Option<bool>,
+    /// Color that is pre-selected when the modal opens, from `0x000000` (`0`) to `0xFFFFFF` (`16777215`).
+    pub default: Option<u32>,
+}
+
+/// A Collapsible is a top-level layout component that groups components into one or more items.
+///
+/// See <https://docs.discord.com/developers/components/reference#collapsible>
+#[discord_type]
+pub struct ApiCollapsibleComponent {
+    #[serde(rename = "type")]
+    pub kind: ComponentType,
+    /// Optional identifier for component.
+    pub id: Option<i32>,
+    /// 1 to 10 collapsible items.
+    pub items: Vec<ApiCollapsibleItem>,
+}
+
+/// See <https://docs.discord.com/developers/components/reference#collapsible>
+#[discord_type]
+pub struct ApiCollapsibleItem {
+    /// Text displayed for the item; 1-100 characters.
+    pub label: String,
+    /// Text displayed below the label; 1-100 characters.
+    pub description: Option<String>,
+    /// Whether the item is expanded when the message is first displayed (defaults to `false`).
+    pub expanded: Option<bool>,
+    /// Components shown when the item is expanded; at least 1.
+    pub components: Vec<ApiComponent>,
+}
+
+/// An Overflow Menu is a layout component that displays as a button and,
+/// when clicked, opens a menu of Menu Action Items.
+///
+/// See <https://docs.discord.com/developers/components/reference#overflow-menu>
+#[discord_type]
+pub struct ApiOverflowMenuComponent {
+    #[serde(rename = "type")]
+    pub kind: ComponentType,
+    /// Optional identifier for component.
+    pub id: Option<i32>,
+    /// 1 to 8 groups; max 8 Menu Action Items across all groups.
+    pub groups: Vec<ApiOverflowMenuGroup>,
+}
+
+/// See <https://docs.discord.com/developers/components/reference#overflow-menu>
+#[discord_type]
+pub struct ApiOverflowMenuGroup {
+    /// Header text displayed above the group; 1-80 characters.
+    pub label: Option<String>,
+    /// 1 to 8 Menu Action Items.
+    pub components: Vec<ApiMenuActionItem>,
+}
+
+/// See <https://docs.discord.com/developers/components/reference#overflow-menu>
+#[discord_type]
+pub struct ApiMenuActionItem {
+    #[serde(rename = "type")]
+    pub kind: ComponentType,
+    /// Optional identifier for component.
+    pub id: Option<i32>,
+    /// Developer-defined identifier for the item; 1-100 characters.
+    pub custom_id: Option<String>,
+    /// Text that appears on the item; 1-80 characters.
+    pub label: String,
+    /// A menu action item style (defaults to `1`).
+    pub style: Option<MenuActionItemStyle>,
+    /// Text that appears below the label; 1-100 characters.
+    pub description: Option<String>,
+    /// URL for link-style items; max 512 characters.
+    pub url: Option<String>,
+    /// The item's emoji.
+    pub emoji: Option<ApiPartialEmoji>,
+    /// Whether the item is disabled (defaults to `false`).
+    pub disabled: Option<bool>,
+}
+
+/// Menu Action Item styles.
+#[discord_enum(u8)]
+pub enum MenuActionItemStyle {
+    /// A standard action.
+    Default = 1,
+    /// An action with irreversible consequences.
+    Danger = 2,
+    /// Navigates to a URL.
+    Link = 3,
+}
+
 /// See <https://docs.discord.com/developers/components/reference#unfurled-media-item>
 #[discord_type]
 pub struct ApiUnfurledMediaItem {
@@ -579,6 +703,44 @@ mod tests {
                 "spacing": 1,
             })
         );
+    }
+
+    #[test]
+    fn new_components_round_trip() {
+        let value = ::serde_json::json!([
+            {
+                "type": 24,
+                "items": [{
+                    "label": "Details",
+                    "components": [{ "type": 10, "content": "More information" }]
+                }]
+            },
+            {
+                "type": 25,
+                "groups": [{
+                    "label": "Actions",
+                    "components": [{
+                        "type": 26,
+                        "custom_id": "archive",
+                        "label": "Archive",
+                        "style": 2
+                    }]
+                }]
+            },
+            {
+                "type": 28,
+                "custom_id": "color",
+                "default": 16777215
+            }
+        ]);
+        let components: Vec<ApiComponent> =
+            ::serde_json::from_value(value.clone()).expect("new component types should parse");
+
+        assert_eq!(components.len(), 3);
+        assert!(matches!(components[0], ApiComponent::Collapsible(_)));
+        assert!(matches!(components[1], ApiComponent::OverflowMenu(_)));
+        assert!(matches!(components[2], ApiComponent::ColorPicker(_)));
+        assert_eq!(::serde_json::to_value(components).unwrap(), value);
     }
 
     #[test]

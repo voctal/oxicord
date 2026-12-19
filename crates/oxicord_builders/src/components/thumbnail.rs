@@ -1,5 +1,5 @@
 use oxicord_api_types::v10::components::{
-    ApiThumbnailComponent, ApiUnfurledMediaItem, ComponentType,
+    ApiThumbnailComponent, ApiUnfurledMediaItem, ComponentType, ThumbnailSize,
 };
 
 /// Builder for thumbnails.
@@ -11,6 +11,7 @@ pub struct ThumbnailBuilder {
     url: String,
     description: Option<String>,
     spoiler: Option<bool>,
+    size: Option<ThumbnailSize>,
 }
 
 impl ThumbnailBuilder {
@@ -20,6 +21,7 @@ impl ThumbnailBuilder {
             url: url.into(),
             description: None,
             spoiler: None,
+            size: None,
         }
     }
 
@@ -65,6 +67,18 @@ impl ThumbnailBuilder {
         self
     }
 
+    /// Sets the `size` property.
+    pub fn size(mut self, size: ThumbnailSize) -> Self {
+        self.size = Some(size);
+        self
+    }
+
+    /// Removes the `size` field.
+    pub fn clear_size(mut self) -> Self {
+        self.size = None;
+        self
+    }
+
     pub fn build(self) -> ApiThumbnailComponent {
         ApiThumbnailComponent {
             kind: ComponentType::Thumbnail,
@@ -82,6 +96,7 @@ impl ThumbnailBuilder {
             },
             description: self.description,
             spoiler: self.spoiler,
+            size: self.size,
         }
     }
 }

@@ -1,9 +1,9 @@
 use oxicord_api_types::v10::components::{ApiComponent, ApiLabelComponent, ComponentType};
 
 use crate::{
-    ChannelSelectBuilder, CheckboxBuilder, CheckboxGroupBuilder, FileUploadBuilder,
-    MentionableSelectBuilder, RadioGroupBuilder, RoleSelectBuilder, StringSelectBuilder,
-    TextInputBuilder, UserSelectBuilder,
+    ChannelSelectBuilder, CheckboxBuilder, CheckboxGroupBuilder, ColorPickerBuilder,
+    FileUploadBuilder, MentionableSelectBuilder, RadioGroupBuilder, RoleSelectBuilder,
+    StringSelectBuilder, TextInputBuilder, UserSelectBuilder,
 };
 
 /// Builder for labels.
@@ -85,6 +85,8 @@ impl LabelBuilder {
             checkbox_group_with(custom_id: impl Into<String>): CheckboxGroupBuilder = CheckboxGroupBuilder::new(custom_id) => CheckboxGroup;
             /// Sets a checkbox component to this label.
             checkbox_with(custom_id: impl Into<String>): CheckboxBuilder = CheckboxBuilder::new(custom_id) => Checkbox;
+            /// Sets a color picker component to this label.
+            color_picker_with(custom_id: impl Into<String>): ColorPickerBuilder = ColorPickerBuilder::new(custom_id) => ColorPicker;
         }
     }
 

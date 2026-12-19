@@ -1,8 +1,8 @@
 use oxicord_api_types::v10::components::{ApiComponent, ApiContainerComponent, ComponentType};
 
 use crate::{
-    ActionRowBuilder, FileBuilder, MediaGalleryBuilder, SectionBuilder, SeparatorBuilder,
-    TextDisplayBuilder,
+    ActionRowBuilder, CollapsibleBuilder, FileBuilder, MediaGalleryBuilder, SectionBuilder,
+    SeparatorBuilder, TextDisplayBuilder,
 };
 
 /// Builder for containers.
@@ -70,6 +70,8 @@ impl ContainerBuilder {
             separator_with(): SeparatorBuilder = SeparatorBuilder::new() => Separator;
             /// Adds a file component to this container.
             file_with(url: impl Into<String>): FileBuilder = FileBuilder::new(url) => File;
+            /// Adds a collapsible component to this container.
+            collapsible_with(): CollapsibleBuilder = CollapsibleBuilder::new() => Collapsible;
         }
     }
 
