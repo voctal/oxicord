@@ -2071,7 +2071,7 @@ mod tests {
             .content("Hello!")
             .nonce(7)
             .allowed_mentions(RestAllowedMentions::new().parse([AllowedMentionType::Users]))
-            .message_reference(RestMessageReference::new(MessageId::from_raw(1)));
+            .message_reference(RestMessageReference::new(MessageId::new(1)));
 
         assert_eq!(
             serde_json::to_value(&body).unwrap(),

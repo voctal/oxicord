@@ -1,6 +1,6 @@
 use oxicord_snowflake::{GuildId, UserId};
 
-use crate::{CdnUrlOptions, ImageUrlOptions};
+use crate::ImageUrlOptions;
 
 use super::Cdn;
 
@@ -13,18 +13,12 @@ impl Cdn {
         guild_id: GuildId,
         user_id: UserId,
         avatar_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
-        let dynamic_options = ImageUrlOptions {
-            extension: options.extension,
-            size: options.size,
-            force_static: false,
-        };
-
         self.build_dynamic_url(
             &format!("/guilds/{guild_id}/users/{user_id}/avatars/{avatar_hash}"),
             avatar_hash,
-            dynamic_options,
+            options,
         )
     }
 
@@ -36,18 +30,12 @@ impl Cdn {
         guild_id: GuildId,
         user_id: UserId,
         banner_hash: &str,
-        options: CdnUrlOptions,
+        options: ImageUrlOptions,
     ) -> String {
-        let dynamic_options = ImageUrlOptions {
-            extension: options.extension,
-            size: options.size,
-            force_static: false,
-        };
-
         self.build_dynamic_url(
             &format!("/guilds/{guild_id}/users/{user_id}/banners/{banner_hash}"),
             banner_hash,
-            dynamic_options,
+            options,
         )
     }
 }
