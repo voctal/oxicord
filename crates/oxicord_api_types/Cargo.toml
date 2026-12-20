@@ -15,6 +15,9 @@ all-features = true
 default = []
 # Gateway opcodes, commands, events...
 gateway = []
+# Voice gateway opcodes, payloads...
+voice = ["dep:bytes"]
+
 
 [dependencies]
 oxicord_macros.workspace = true
@@ -25,4 +28,4 @@ serde_repr.workspace = true
 serde_json.workspace = true
 bitflags = { workspace = true, features = ["serde"] }
 jiff.workspace = true
-bytes = "1.12.2"
+bytes = { workspace = true, optional = true }
