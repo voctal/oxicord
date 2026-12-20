@@ -10,7 +10,7 @@ edition.workspace = true
 
 [dependencies]
 oxicord_cdn.workspace = true
-bytes = "1.12.1"
+bytes.workspace = true
 dashmap = "6.2.1"
 http-body-util = "0.1.4"
 hyper = "1.11.0"
