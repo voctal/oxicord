@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use crate::{
     CacheBackend, CacheBatch, CacheConfig, CacheModels, CacheStats, CommitOutcome,
-    DefaultCacheModels, InMemoryBackend,
+    DefaultCacheModels, InMemoryBackend, NoCacheBackend,
 };
 
 mod views;
@@ -121,6 +121,24 @@ impl<M: CacheModels> Cache<InMemoryBackend<M>, M> {
 }
 
 impl<M: CacheModels> Default for Cache<InMemoryBackend<M>, M> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<M: CacheModels> Cache<NoCacheBackend, M> {
+    /// Creates a cache using the no-cache backend.
+    pub fn new() -> Self {
+        Self::with_backend(NoCacheBackend)
+    }
+
+    /// Creates a no-cache cache with the given configuration.
+    pub fn with_config(config: CacheConfig<M>) -> Self {
+        Self::with_backend_and_config(NoCacheBackend, config)
+    }
+}
+
+impl<M: CacheModels> Default for Cache<NoCacheBackend, M> {
     fn default() -> Self {
         Self::new()
     }
