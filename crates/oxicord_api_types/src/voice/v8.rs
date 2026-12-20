@@ -437,13 +437,17 @@ pub struct VoiceBinaryReceivedFrame {
 }
 
 impl VoiceBinaryReceivedFrame {
-    pub fn decode(mut bytes: Bytes) -> Option<(u16, u8, Bytes)> {
+    pub fn decode(mut bytes: Bytes) -> Option<Self> {
         if bytes.len() < 3 {
             return None;
         }
         let seq = bytes.get_u16();
         let opcode = bytes.get_u8();
-        Some((seq, opcode, bytes))
+        Some(Self {
+            seq,
+            opcode,
+            payload: bytes,
+        })
     }
 }
 
