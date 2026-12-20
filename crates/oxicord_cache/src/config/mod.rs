@@ -19,7 +19,7 @@ impl<M: CacheModels> CacheConfig<M> {
         Self {
             guilds: ResourcePolicy::new(),
             channels: ResourcePolicy::new(),
-            users: ResourcePolicy::new(),
+            users: ResourcePolicy::new().with_capacity(10000),
             messages: ResourcePolicy::new().with_per_channel_capacity(100),
         }
     }
