@@ -24,7 +24,7 @@ pub enum VoiceOpcodes {
     /// Indicate which users are speaking.
     Speaking = 5,
     /// Sent to acknowledge a received client heartbeat.
-    HeartbeatACK = 6,
+    HeartbeatAck = 6,
     /// Resume a connection.
     Resume = 7,
     /// Time to wait between sending heartbeats in milliseconds.
@@ -46,19 +46,19 @@ pub enum VoiceOpcodes {
     /// A DAVE protocol version or group change is upcoming.
     DavePrepareEpoch = 24,
     /// Credential and public key for MLS external sender.
-    DaveMLSExternalSender = 25,
+    DaveMlsExternalSender = 25,
     /// MLS Key Package for pending group member.
-    DaveMLSKeyPackage = 26,
+    DaveMlsKeyPackage = 26,
     /// MLS Proposals to be appended or revoked.
-    DaveMLSProposals = 27,
+    DaveMlsProposals = 27,
     /// MLS Commit with optional MLS Welcome messages.
-    DaveMLSCommitWelcome = 28,
+    DaveMlsCommitWelcome = 28,
     ///	MLS Commit to be processed for upcoming transition.
-    DaveMLSAnnounceCommitTransition = 29,
+    DaveMlsAnnounceCommitTransition = 29,
     /// MLS Welcome to group for upcoming transition.
-    DaveMLSWelcome = 30,
+    DaveMlsWelcome = 30,
     ///	Flag invalid commit or welcome, request re-add.
-    DaveMLSInvalidCommitWelcome = 31,
+    DaveMlsInvalidCommitWelcome = 31,
 }
 
 /// Voice close events codes.
@@ -91,7 +91,7 @@ pub enum VoiceCloseCodes {
     /// We didn’t recognize your encryption.
     UnknownEncryptionMode = 4_016,
     /// This channel requires a client supporting E2EE via the DAVE Protocol.
-    EndToEndEncryptionDAVEProtocolRequired = 4_017,
+    EndToEndEncryptionDaveProtocolRequired = 4_017,
     /// You sent a malformed request.
     BadRequest = 4_020,
     /// Disconnect due to rate limit exceeded. Should not reconnect.
@@ -360,7 +360,7 @@ impl<'de> Deserialize<'de> for VoiceReceiveFrame {
         let payload = match op {
             VoiceOpcodes::Hello => VoiceReceivePayload::Hello(data(d)?),
             VoiceOpcodes::Ready => VoiceReceivePayload::Ready(data(d)?),
-            VoiceOpcodes::HeartbeatACK => VoiceReceivePayload::HeartbeatAck(data(d)?),
+            VoiceOpcodes::HeartbeatAck => VoiceReceivePayload::HeartbeatAck(data(d)?),
             VoiceOpcodes::SessionDescription => VoiceReceivePayload::SessionDescription(data(d)?),
             VoiceOpcodes::Resumed => VoiceReceivePayload::Resumed,
             VoiceOpcodes::Speaking => VoiceReceivePayload::Speaking(data(d)?),
@@ -393,7 +393,7 @@ pub enum VoiceSendPayload {
     Speaking(VoiceSpeakingSendData),
     MediaSinkWants(VoiceMediaSinkWantsData),
     DaveTransitionReady(VoiceDaveTransitionReadyData),
-    DaveMLSInvalidCommitWelcome(VoiceDaveMlsInvalidCommitWelcomeData),
+    DaveMlsInvalidCommitWelcome(VoiceDaveMlsInvalidCommitWelcomeData),
 }
 
 impl Serialize for VoiceSendPayload {
@@ -417,8 +417,8 @@ impl Serialize for VoiceSendPayload {
             Self::Speaking(d) => frame(serializer, VoiceOpcodes::Speaking, d),
             Self::MediaSinkWants(d) => frame(serializer, VoiceOpcodes::MediaSinkWants, d),
             Self::DaveTransitionReady(d) => frame(serializer, VoiceOpcodes::DaveTransitionReady, d),
-            Self::DaveMLSInvalidCommitWelcome(d) => {
-                frame(serializer, VoiceOpcodes::DaveMLSInvalidCommitWelcome, d)
+            Self::DaveMlsInvalidCommitWelcome(d) => {
+                frame(serializer, VoiceOpcodes::DaveMlsInvalidCommitWelcome, d)
             }
         }
     }
