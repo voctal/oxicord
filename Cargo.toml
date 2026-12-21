@@ -22,6 +22,7 @@ oxicord_snowflake = { path = "./crates/oxicord_snowflake", version = "0.1.0" }
 oxicord_macros = { path = "./crates/oxicord_macros", version = "0.1.0" }
 oxicord_rest = { path = "./crates/oxicord_rest", version = "0.1.0" }
 oxicord_cdn = { path = "./crates/oxicord_cdn", version = "0.1.0" }
+oxicord_voice = { path = "./crates/oxicord_voice", version = "0.1.0" }
 
 jiff = { version = "1.1.1", features = ["serde"] }
 serde = "1.0.229"
@@ -31,7 +32,18 @@ simd-json = "0.19.0"
 bitflags = "2.13.1"
 thiserror = "2.0.19"
 tokio = "1.53.1"
+tokio-tungstenite = { version = "0.30.0", features = [
+    "rustls-tls-native-roots",
+] }
 tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 dotenvy = "0.15.7"
 url = "2.5.8"
 bytes = "1.12.2"
+futures-util = { version = "0.3.34", default-features = false, features = [
+    "sink",
+    "std",
+] }
+rustls = { version = "0.23", default-features = false, features = [
+    "aws_lc_rs",
+] }
