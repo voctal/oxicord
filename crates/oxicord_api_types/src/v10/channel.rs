@@ -20,7 +20,7 @@ use crate::v10::{
     invite::InviteTargetType,
     permissions::Permissions,
     poll::{ApiPoll, RestPoll},
-    sticker::{ApiSticker, ApiStickerItem},
+    sticker::ApiStickerItem,
     user::ApiUser,
 };
 
