@@ -11,11 +11,16 @@ use oxicord_snowflake::{
 };
 
 use crate::v10::{
+    application::ApiPartialApplication,
     components::ApiComponent,
     embeds::ApiEmbed,
     emoji::ApiPartialEmoji,
     guild::{ApiGuildMember, ApiPartialGuildMember},
     interactions::{ApiAuthorizingIntegrationOwners, ApiResolvedData, InteractionType},
+    invite::InviteTargetType,
+    permissions::Permissions,
+    poll::{ApiPoll, RestPoll},
+    sticker::ApiStickerItem,
     user::ApiUser,
 };
 
@@ -84,12 +89,10 @@ pub struct ApiChannel {
     pub member: Option<ApiThreadMember>,
     /// Default duration, copied onto newly created threads, in minutes, threads will stop showing in the channel list after the specified period of inactivity, can be set to: 60, 1440, 4320, 10080.
     pub default_auto_archive_duration: Option<ThreadAutoArchiveDuration>,
-    // TODO: needs `permissions.rs`
-    // /// Computed permissions for the invoking user in the channel, including overwrites, only included when part of the `resolved` data received on an interaction. This does not include [implicit permissions](https://docs.discord.com/developers/topics/permissions#implicit-permissions), which may need to be checked separately.
-    // pub permissions: Option<Permissions>,
-    // TODO: needs `permissions.rs`
-    // /// Computed permissions for the bot user in the channel, including overwrites, only included when part of the `resolved` data received on an interaction. This does not include [implicit permissions](https://docs.discord.com/developers/topics/permissions#implicit-permissions), which may need to be checked separately.
-    // pub app_permissions: Option<Permissions>,
+    /// Computed permissions for the invoking user in the channel, including overwrites, only included when part of the `resolved` data received on an interaction. This does not include [implicit permissions](https://docs.discord.com/developers/topics/permissions#implicit-permissions), which may need to be checked separately.
+    pub permissions: Option<Permissions>,
+    /// Computed permissions for the bot user in the channel, including overwrites, only included when part of the `resolved` data received on an interaction. This does not include [implicit permissions](https://docs.discord.com/developers/topics/permissions#implicit-permissions), which may need to be checked separately.
+    pub app_permissions: Option<Permissions>,
     /// [Channel flags](https://docs.discord.com/developers/resources/channel#channel-object-channel-flags) combined as a [bitfield](https://en.wikipedia.org/wiki/Bit_field).
     pub flags: Option<ChannelFlags>,
     /// Number of messages ever sent in a thread, it's similar to `message_count` on message creation, but will not decrement the number when a message is deleted.
@@ -252,12 +255,10 @@ pub struct ApiOverwrite {
     /// Either 0 (role) or 1 (member).
     #[serde(rename = "type")]
     pub kind: OverwriteType,
-    // TODO: needs `permissions.rs`
-    // /// Permission bit set.
-    // pub allow: Permissions,
-    // TODO: needs `permissions.rs`
-    // /// Permission bit set.
-    // pub deny: Permissions,
+    /// Permission bit set.
+    pub allow: Permissions,
+    /// Permission bit set.
+    pub deny: Permissions,
 }
 
 /// What an [`ApiOverwrite`] applies to.
@@ -456,9 +457,8 @@ pub struct ApiMessage {
     pub kind: MessageType,
     /// Sent with Rich Presence-related chat embeds.
     pub activity: Option<ApiMessageActivity>,
-    // TODO: needs `application.rs`
-    // /// Sent with Rich Presence-related chat embeds.
-    // pub application: Option<ApiPartialApplication>,
+    /// Sent with Rich Presence-related chat embeds.
+    pub application: Option<ApiPartialApplication>,
     /// If the message is an [Interaction](https://docs.discord.com/developers/interactions/receiving-and-responding) or application-owned webhook, this is the id of the application.
     pub application_id: Option<ApplicationId>,
     /// [Message flags](https://docs.discord.com/developers/resources/message#message-object-message-flags) combined as a [bitfield](https://en.wikipedia.org/wiki/Bit_field).
@@ -475,31 +475,24 @@ pub struct ApiMessage {
     pub referenced_message: Option<Option<Box<ApiMessage>>>,
     /// Sent if the message is sent as a result of an [interaction](https://docs.discord.com/developers/interactions/receiving-and-responding).
     pub interaction_metadata: Option<ApiMessageInteractionMetadata>,
-    /// **Deprecated in favor of `interaction_metadata`**; sent if the message is a response to an [interaction](https://docs.discord.com/developers/interactions/receiving-and-responding).
-    pub interaction: Option<ApiMessageInteraction>,
     /// The thread that was started from this message, includes [thread member](https://docs.discord.com/developers/resources/channel#thread-member-object) object.
     pub thread: Option<Box<ApiChannel>>,
     /// Sent if the message contains components like buttons, action rows, or other interactive components.
     ///
     /// An app will receive empty values in the `content`, `embeds`, `attachments`, and `components` fields while `poll` will be omitted if they have not configured (or been approved for) the [`MESSAGE_CONTENT` privileged intent (`1 << 15`)](https://docs.discord.com/developers/events/gateway#message-content-intent).
     pub components: Option<Vec<ApiComponent>>,
-    // TODO: needs `sticker.rs`
-    // /// Sent if the message contains stickers.
-    // pub sticker_items: Option<Vec<ApiStickerItem>>,
-    // TODO: needs `sticker.rs`
-    // /// **Deprecated** the stickers sent with the message.
-    // pub stickers: Option<Vec<ApiSticker>>,
+    /// Sent if the message contains stickers.
+    pub sticker_items: Option<Vec<ApiStickerItem>>,
     /// A generally increasing integer (there may be gaps or duplicates) that represents the approximate position of the message in a thread, it can be used to estimate the relative position of the message in a thread in company with `total_message_sent` on parent thread.
     pub position: Option<i32>,
     /// Data of the role subscription purchase or renewal that prompted this ROLE_SUBSCRIPTION_PURCHASE message.
     pub role_subscription_data: Option<ApiRoleSubscriptionData>,
     /// Data for users, members, channels, and roles referenced in this message.
     pub resolved: Option<Box<ApiResolvedData>>,
-    // TODO: needs `poll.rs`
-    // /// A poll!
-    // ///
-    // /// An app will receive empty values in the `content`, `embeds`, `attachments`, and `components` fields while `poll` will be omitted if they have not configured (or been approved for) the [`MESSAGE_CONTENT` privileged intent (`1 << 15`)](https://docs.discord.com/developers/events/gateway#message-content-intent).
-    // pub poll: Option<ApiPoll>,
+    /// A poll!
+    ///
+    /// An app will receive empty values in the `content`, `embeds`, `attachments`, and `components` fields while `poll` will be omitted if they have not configured (or been approved for) the [`MESSAGE_CONTENT` privileged intent (`1 << 15`)](https://docs.discord.com/developers/events/gateway#message-content-intent).
+    pub poll: Option<ApiPoll>,
     /// The call associated with the message.
     pub call: Option<ApiMessageCall>,
     /// The custom client-side theme shared via the message.
@@ -767,26 +760,6 @@ pub struct ApiModalSubmitInteractionMetadata {
     pub triggering_interaction_metadata: ApiMessageInteractionMetadata,
 }
 
-/// The interaction a message is a response to.
-///
-/// Deprecated in favor of [`ApiMessageInteractionMetadata`].
-///
-/// See <https://docs.discord.com/developers/interactions/receiving-and-responding#message-interaction-object-message-interaction-structure>
-#[discord_type]
-pub struct ApiMessageInteraction {
-    /// ID of the interaction.
-    pub id: InteractionId,
-    /// Type of interaction.
-    #[serde(rename = "type")]
-    pub kind: InteractionType,
-    /// Name of the [application command](https://docs.discord.com/developers/interactions/application-commands#application-command-object-application-command-structure), including subcommands and subcommand groups.
-    pub name: String,
-    /// User who invoked the interaction.
-    pub user: ApiUser,
-    /// Member who invoked the interaction in the guild.
-    pub member: Option<ApiPartialGuildMember>,
-}
-
 /// Information about a call in a private channel.
 ///
 /// See <https://docs.discord.com/developers/resources/message#message-call-object-message-call-object-structure>
@@ -873,12 +846,8 @@ pub struct ApiMessageSnapshotMessage {
     /// Roles specifically mentioned in this message.
     #[serde(default)]
     pub mention_roles: Vec<RoleId>,
-    // TODO: needs `sticker.rs`
-    // /// **Deprecated** the stickers sent with the message.
-    // pub stickers: Option<Vec<ApiSticker>>,
-    // TODO: needs `sticker.rs`
-    // /// Sent if the message contains stickers.
-    // pub sticker_items: Option<Vec<ApiStickerItem>>,
+    /// Sent if the message contains stickers.
+    pub sticker_items: Option<Vec<ApiStickerItem>>,
     /// Sent if the message contains components like buttons, action rows, or other interactive components.
     ///
     /// An app will receive empty values in the `content`, `embeds`, `attachments`, and `components` fields while `poll` will be omitted if they have not configured (or been approved for) the [`MESSAGE_CONTENT` privileged intent (`1 << 15`)](https://docs.discord.com/developers/events/gateway#message-content-intent).
@@ -970,9 +939,8 @@ pub struct ApiAttachment {
     pub clip_participants: Option<Vec<ApiUser>>,
     /// For Clips, when the clip was created.
     pub clip_created_at: Option<Timestamp>,
-    // TODO: needs `application.rs`
-    // /// For Clips, the application in the stream, if recognized.
-    // pub application: Option<ApiPartialApplication>,
+    /// For Clips, the application in the stream, if recognized.
+    pub application: Option<ApiPartialApplication>,
 }
 
 discord_bitflags! {
@@ -1160,12 +1128,10 @@ pub struct RestOverwrite {
     /// Either 0 (role) or 1 (member).
     #[serde(rename = "type")]
     pub kind: OverwriteType,
-    // TODO: needs `permissions.rs`
-    // /// Permission bit set.
-    // pub allow: Option<Permissions>,
-    // TODO: needs `permissions.rs`
-    // /// Permission bit set.
-    // pub deny: Option<Permissions>,
+    /// Permission bit set.
+    pub allow: Option<Permissions>,
+    /// Permission bit set.
+    pub deny: Option<Permissions>,
 }
 
 /// A tag to create or update in a forum or media channel.
@@ -1317,25 +1283,23 @@ pub struct RestGetChannelRolePermissionsQuery {
     pub implicit: Option<bool>,
 }
 
-// TODO: needs `permissions.rs`
-// /// Response of [`Route::GetChannelMemberPermissions`](crate::v10::routes::Route::GetChannelMemberPermissions).
-// ///
-// /// See <https://docs.discord.com/developers/resources/channel#get-channel-member-permissions-permissions-response>
-// #[discord_type]
-// pub struct RestGetChannelMemberPermissionsResponse {
-//     /// The computed permissions.
-//     pub permissions: Permissions,
-// }
+/// Response of [`Route::GetChannelMemberPermissions`](crate::v10::routes::Route::GetChannelMemberPermissions).
+///
+/// See <https://docs.discord.com/developers/resources/channel#get-channel-member-permissions-permissions-response>
+#[discord_type]
+pub struct RestGetChannelMemberPermissionsResponse {
+    /// The computed permissions.
+    pub permissions: Permissions,
+}
 
-// TODO: needs `permissions.rs`
-// /// Response of [`Route::GetChannelRolePermissions`](crate::v10::routes::Route::GetChannelRolePermissions).
-// ///
-// /// See <https://docs.discord.com/developers/resources/channel#get-channel-role-permissions-permissions-response>
-// #[discord_type]
-// pub struct RestGetChannelRolePermissionsResponse {
-//     /// The computed permissions.
-//     pub permissions: Permissions,
-// }
+/// Response of [`Route::GetChannelRolePermissions`](crate::v10::routes::Route::GetChannelRolePermissions).
+///
+/// See <https://docs.discord.com/developers/resources/channel#get-channel-role-permissions-permissions-response>
+#[discord_type]
+pub struct RestGetChannelRolePermissionsResponse {
+    /// The computed permissions.
+    pub permissions: Permissions,
+}
 
 /// Body of [`Route::UpdateVoiceChannelStatus`](crate::v10::routes::Route::UpdateVoiceChannelStatus).
 ///
@@ -1354,12 +1318,10 @@ pub struct RestUpdateVoiceChannelStatusBody {
 #[discord_type]
 #[derive(DiscordBuilder)]
 pub struct RestSetChannelPermissionOverwriteBody {
-    // TODO: needs `permissions.rs`
-    // /// The bitwise value of all allowed permissions (default `"0"`).
-    // pub allow: Option<Permissions>,
-    // TODO: needs `permissions.rs`
-    // /// The bitwise value of all disallowed permissions (default `"0"`).
-    // pub deny: Option<Permissions>,
+    /// The bitwise value of all allowed permissions (default `"0"`).
+    pub allow: Option<Permissions>,
+    /// The bitwise value of all disallowed permissions (default `"0"`).
+    pub deny: Option<Permissions>,
     /// 0 for a role or 1 for a member.
     #[serde(rename = "type")]
     pub kind: OverwriteType,
@@ -1389,9 +1351,8 @@ pub struct RestCreateChannelInviteBody {
     ///
     /// Defaults to `false`.
     pub unique: Option<bool>,
-    // TODO: needs `invite.rs`
-    // /// The [type of target](https://docs.discord.com/developers/resources/invite#invite-object-invite-target-types) for this voice channel invite.
-    // pub target_type: Option<InviteTargetType>,
+    /// The [type of target](https://docs.discord.com/developers/resources/invite#invite-object-invite-target-types) for this voice channel invite.
+    pub target_type: Option<InviteTargetType>,
     /// The id of the user whose stream to display for this invite, required if `target_type` is 1, the user must be streaming in the channel.
     pub target_user_id: Option<UserId>,
     /// The id of the embedded application to open for this invite, required if `target_type` is 2, the application must have the `EMBEDDED` flag.
@@ -1866,9 +1827,8 @@ pub struct RestCreateMessageBody {
     pub flags: Option<MessageFlags>,
     /// If true and nonce is present, it will be checked for uniqueness in the past few minutes. If another message was created by the same author with the same nonce, that message will be returned and no new message will be created.
     pub enforce_nonce: Option<bool>,
-    // TODO: needs `poll.rs`
-    // /// A poll!
-    // pub poll: Option<RestPoll>,
+    /// A poll!
+    pub poll: Option<RestPoll>,
     /// The custom client-side theme to share via the message.
     pub shared_client_theme: Option<ApiSharedClientTheme>,
 }

@@ -7,8 +7,12 @@ use oxicord_macros::{
 };
 use oxicord_snowflake::{GuildId, IntegrationId, SkuId, UserId};
 
-use crate::v10::guild::{
-    ApiGuildIntegrationAccount, GuildFeature, GuildIntegrationExpireBehavior, GuildIntegrationType,
+use crate::v10::{
+    guild::{
+        ApiGuildIntegrationAccount, GuildFeature, GuildIntegrationExpireBehavior,
+        GuildIntegrationType,
+    },
+    permissions::Permissions,
 };
 
 /// A Discord user.
@@ -390,9 +394,8 @@ pub struct ApiCurrentUserGuild {
     pub banner: Option<String>,
     /// Whether the user is the owner of the guild.
     pub owner: bool,
-    // TODO: needs `permissions.rs`
-    // /// Total permissions for the user in the guild (excludes overwrites and implicit permissions).
-    // pub permissions: Permissions,
+    /// Total permissions for the user in the guild (excludes overwrites and implicit permissions).
+    pub permissions: Permissions,
     /// Enabled guild features.
     pub features: Vec<GuildFeature>,
     /// Approximate number of members in this guild, sent when `with_counts` is `true`.
