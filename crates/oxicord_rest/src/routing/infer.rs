@@ -15,6 +15,13 @@ pub(crate) fn infer_route(path: &str) -> (String, String) {
         .filter(|s| !s.is_empty())
         .collect();
 
+    // Webhook URLs can contain a token immediately after the webhook ID.
+    // Keep token-bearing routes independent by both ID and token.
+    let webhook_token = match segments.as_slice() {
+        ["webhooks", id, token, ..] if is_snowflake(id) => Some(*token),
+        _ => None,
+    };
+
     let major_index = segments.iter().enumerate().find_map(|(i, seg)| {
         if MAJOR_RESOURCES.contains(seg) {
             segments
@@ -26,15 +33,21 @@ pub(crate) fn infer_route(path: &str) -> (String, String) {
         }
     });
 
-    let major_param = major_index
-        .map(|idx| segments[idx].to_string())
-        .unwrap_or_else(|| "global".to_string());
+    let major_param = match (major_index, webhook_token) {
+        (Some(idx), Some(token)) if idx == 1 => format!("{}:{token}", segments[idx]),
+        (Some(idx), _) => segments[idx].to_string(),
+        _ => "global".to_string(),
+    };
 
     let route = segments
         .iter()
         .enumerate()
         .map(|(i, seg)| {
-            if Some(i) == major_index || !is_snowflake(seg) {
+            if webhook_token.is_some() && i == 2 {
+                ":token".to_string()
+            } else if webhook_token.is_some() && i == 1 {
+                ":id".to_string()
+            } else if Some(i) == major_index || !is_snowflake(seg) {
                 (*seg).to_string()
             } else {
                 ":id".to_string()
@@ -79,8 +92,21 @@ mod tests {
     }
 
     #[test]
-    fn non_numeric_ids_pass_through_unchanged() {
-        let (route, _) = infer_route("/webhooks/123/some-webhook-token/messages/@original");
-        assert_eq!(route, "webhooks/123/some-webhook-token/messages/@original");
+    fn normalizes_webhook_tokens_and_preserves_major_parameter() {
+        let (route, major) = infer_route("/webhooks/123/some-webhook-token/messages/@original");
+        assert_eq!(route, "webhooks/:id/:token/messages/@original");
+        assert_eq!(major, "123:some-webhook-token");
+        let (other_route, other_major) = infer_route("/webhooks/123/456");
+        assert_eq!(other_route, "webhooks/:id/:token");
+        assert_eq!(other_major, "123:456");
+        let (_, other_token) = infer_route("/webhooks/123/other-token");
+        assert_ne!(major, other_token);
+    }
+
+    #[test]
+    fn webhook_without_token_keeps_id_as_major() {
+        let (route, major) = infer_route("/webhooks/123");
+        assert_eq!(route, "webhooks/123");
+        assert_eq!(major, "123");
     }
 }

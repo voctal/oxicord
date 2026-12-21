@@ -17,7 +17,9 @@ async fn main() {
     // Fetch the bot info and recommended shard configuration.
     let rest = RestBuilder::default().token(token.clone()).build();
     let bot_info: ApiGatewayBotInfo = rest
+        .request()
         .get("/gateway/bot")
+        .send()
         .await
         .expect("failed to fetch bot info");
 

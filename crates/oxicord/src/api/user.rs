@@ -16,7 +16,12 @@ where
 {
     /// Fetches a user by ID.
     pub async fn get_user(&self, user_id: UserId) -> Result<ApiUser, ApiError<B::Error>> {
-        let user: ApiUser = self.rest.get(Route::GetUser { user_id }).await?;
+        let user: ApiUser = self
+            .rest
+            .request()
+            .get(Route::GetUser { user_id })
+            .send()
+            .await?;
         self.cache
             .users()
             .insert(user.clone())
@@ -30,7 +35,13 @@ where
         &self,
         body: RestCreateDmBody,
     ) -> Result<ApiChannel, ApiError<B::Error>> {
-        let channel: ApiChannel = self.rest.post(Route::CreateDm, &body).await?;
+        let channel: ApiChannel = self
+            .rest
+            .request()
+            .post(Route::CreateDm)
+            .json(&body)
+            .send()
+            .await?;
         self.cache
             .channels()
             .insert(channel.guild_id, channel.clone())
