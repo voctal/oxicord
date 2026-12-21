@@ -7,5 +7,6 @@ license.workspace = true
 repository.workspace = true
 description.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 
 [dependencies]

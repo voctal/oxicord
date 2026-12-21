@@ -1026,6 +1026,7 @@ name = "oxicord"
 version = "0.1.0"
 dependencies = [
  "oxicord_api_types",
+ "oxicord_cache",
  "oxicord_gateway",
  "oxicord_rest",
  "oxicord_snowflake",
@@ -1054,6 +1055,20 @@ dependencies = [
  "jiff",
  "oxicord_api_types",
  "oxicord_snowflake",
+]
+
+[[package]]
+name = "oxicord_cache"
+version = "0.1.0"
+dependencies = [
+ "dashmap",
+ "oxicord_api_types",
+ "oxicord_gateway",
+ "oxicord_snowflake",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]
