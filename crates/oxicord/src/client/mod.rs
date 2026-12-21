@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use oxicord_cache::{Cache, CacheBackend, CacheModels, DefaultCacheModels, InMemoryBackend};
 use oxicord_gateway::{Gateway, GatewayError};
 use oxicord_rest::{Rest, RestError};
 
@@ -22,16 +23,26 @@ pub enum ClientError {
 }
 
 /// A Discord client.
-pub struct Client {
+pub struct Client<B = InMemoryBackend<DefaultCacheModels>, M = DefaultCacheModels>
+where
+    M: CacheModels,
+    B: CacheBackend<M>,
+{
     /// The REST transport used by this client and its [`Api`].
     pub rest: Arc<Rest>,
     /// The gateway.
     pub gateway: Gateway,
+    /// The cache.
+    pub cache: Arc<Cache<B, M>>,
     /// Convenience methods for Discord API routes.
-    pub api: Api,
+    pub api: Api<B, M>,
 }
 
-impl Client {
+impl<B, M> Client<B, M>
+where
+    M: CacheModels,
+    B: CacheBackend<M>,
+{
     /// Starts the prepared gateway shard tasks.
     pub fn start(&mut self) -> Result<(), ClientError> {
         self.gateway.start()?;
