@@ -27,6 +27,19 @@ let messages: Vec<ApiMessage> = rest
     .await?;
 ```
 
+Use `query_params` for a serializable Discord query type.
+
+```rust,ignore
+use oxicord_api_types::v10::guild::RestListGuildMembersQuery;
+
+let query = RestListGuildMembersQuery::new().limit(100);
+let members: Vec<ApiGuildMember> = rest.request()
+    .get(Route::ListGuildMembers { guild_id })
+    .query_params(&query)
+    .send()
+    .await?;
+```
+
 ## Multipart requests
 
 Use the field name specified by the endpoint for named uploads.

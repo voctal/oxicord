@@ -23,6 +23,7 @@ pub struct Request {
     pub multipart: Option<MultipartForm>,
     /// Set by [`Request::json`] if serialization failed.
     pub(crate) body_error: Option<Arc<serde_json::Error>>,
+    pub(crate) query_error: Option<String>,
     pub audit_log_reason: Option<String>,
     /// Query string params, in insertion order.
     ///
@@ -40,6 +41,7 @@ impl Request {
             body: None,
             multipart: None,
             body_error: None,
+            query_error: None,
             audit_log_reason: None,
             query: Vec::new(),
         }
@@ -111,6 +113,22 @@ impl Request {
         self
     }
 
+    /// Appends serialized query parameters. Null fields are omitted.
+    pub fn query_params(mut self, params: &(impl Serialize + ?Sized)) -> Self {
+        match query_pairs(params) {
+            Ok(pairs) => self.query.extend(pairs),
+            Err(error) => self.query_error = Some(error),
+        }
+        self
+    }
+
+    /// Replaces the query string with a serialized struct or map.
+    pub fn set_query_params(mut self, params: &(impl Serialize + ?Sized)) -> Self {
+        self.query.clear();
+        self.query_error = None;
+        self.query_params(params)
+    }
+
     pub(crate) fn full_path(&self) -> String {
         if self.query.is_empty() {
             return self.path.clone();
@@ -118,9 +136,86 @@ impl Request {
         let qs = self
             .query
             .iter()
-            .map(|(k, v)| format!("{k}={}", encode(v)))
+            .map(|(k, v)| format!("{}={}", encode(k), encode(v)))
             .collect::<Vec<_>>()
             .join("&");
         format!("{}?{qs}", self.path)
+    }
+}
+
+fn query_pairs(params: &(impl Serialize + ?Sized)) -> Result<Vec<(String, String)>, String> {
+    let value = serde_json::to_value(params).map_err(|e| e.to_string())?;
+    let serde_json::Value::Object(fields) = value else {
+        return Err("query parameters must be a struct or map".into());
+    };
+    fn scalar(value: serde_json::Value) -> Result<String, String> {
+        match value {
+            serde_json::Value::String(s) => Ok(s),
+            serde_json::Value::Bool(b) => Ok(b.to_string()),
+            serde_json::Value::Number(n) => Ok(n.to_string()),
+            _ => Err("query values must be scalars or arrays of scalars".into()),
+        }
+    }
+    let mut pairs = Vec::new();
+    for (key, value) in fields {
+        match value {
+            serde_json::Value::Null => {}
+            serde_json::Value::Array(values) => {
+                for value in values {
+                    pairs.push((key.clone(), scalar(value)?));
+                }
+            }
+            value => pairs.push((key, scalar(value)?)),
+        }
+    }
+    Ok(pairs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serializes_discord_query_arrays_and_escapes_keys_and_values() {
+        #[derive(Serialize)]
+        struct Query {
+            ids: Vec<u64>,
+            enabled: bool,
+            omitted: Option<String>,
+            #[serde(rename = "search key")]
+            search: String,
+        }
+        let query = Query {
+            ids: vec![123, 456],
+            enabled: true,
+            omitted: None,
+            search: "a&b c".into(),
+        };
+        let request = Request::get("test", "/test").query_params(&query);
+        assert!(request.query_error.is_none());
+        assert_eq!(
+            request.full_path(),
+            "/test?enabled=true&ids=123&ids=456&search%20key=a%26b%20c"
+        );
+    }
+
+    #[test]
+    fn rejects_nested_query_values() {
+        let request =
+            Request::get("test", "/test").query_params(&serde_json::json!({"filter": {"id": 1}}));
+        assert!(request.query_error.is_some());
+        let request =
+            Request::get("test", "/test").query_params(&serde_json::json!({"ids": [[1]]}));
+        assert!(request.query_error.is_some());
+    }
+
+    #[test]
+    fn replacing_query_removes_previous_values_and_errors() {
+        let request = Request::get("test", "/test")
+            .query_params(&serde_json::json!({"bad": {"nested": true}}))
+            .set_query_params(&serde_json::json!({"limit": 10}))
+            .set_query_params(&serde_json::json!({"limit": 20}));
+        assert!(request.query_error.is_none());
+        assert_eq!(request.full_path(), "/test?limit=20");
     }
 }

@@ -66,6 +66,34 @@ impl RequestBuilder<'_> {
         }
     }
 
+    /// Replaces all occurrences of a query key.
+    pub fn set_query(mut self, key: impl Into<String>, value: impl ToString) -> Self {
+        let key = key.into();
+        self.request.query.retain(|(existing, _)| existing != &key);
+        self.query(key, value)
+    }
+
+    /// Appends a serializable query struct or map. Arrays use repeated keys.
+    /// Serialization errors are returned when sending.
+    pub fn query_params(mut self, params: &(impl Serialize + ?Sized)) -> Self {
+        self.request = self.request.query_params(params);
+        self
+    }
+
+    /// Replaces the query string with a serialized struct or map.
+    pub fn set_query_params(mut self, params: &(impl Serialize + ?Sized)) -> Self {
+        self.request = self.request.set_query_params(params);
+        self
+    }
+
+    /// Appends a query struct when present.
+    pub fn query_params_opt(self, params: Option<&(impl Serialize + ?Sized)>) -> Self {
+        match params {
+            Some(params) => self.query_params(params),
+            None => self,
+        }
+    }
+
     /// Overrides the inferred rate-limit route and major parameter.
     pub fn route(mut self, route: impl Into<String>, major: impl Display) -> Self {
         self.request.route = route.into();

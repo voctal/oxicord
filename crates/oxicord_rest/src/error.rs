@@ -33,6 +33,9 @@ pub enum RestError {
     #[error("invalid multipart body: {0}")]
     Multipart(String),
 
+    #[error("invalid query parameters: {0}")]
+    Query(String),
+
     #[error("request was rate limited (route={}, retry_after={}ms)", .0.route, .0.retry_after)]
     RateLimited(Box<RateLimitData>),
 

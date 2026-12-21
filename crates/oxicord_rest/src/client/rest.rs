@@ -83,6 +83,9 @@ impl Rest {
 
     /// Executes a request, returning the raw response bytes without deserializing.
     pub async fn execute_raw(&self, req: Request) -> Result<Bytes, RestError> {
+        if let Some(error) = &req.query_error {
+            return Err(RestError::Query(error.clone()));
+        }
         if let Some(e) = req.body_error.clone() {
             return Err(RestError::Serialize(e));
         }
@@ -264,7 +267,7 @@ impl Rest {
         let route = format!("{BURST_MAJOR_ID_KEY}:webhooks/:id/:token");
         let mut req = Request::post(route, path).json(payload);
 
-        req.major_param = webhook_id.to_string();
+        req.major_param = format!("{webhook_id}:{webhook_token}");
         self.execute_raw(req).await?;
 
         Ok(())
