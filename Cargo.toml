@@ -10,11 +10,13 @@ license = "Apache-2.0"
 repository = "https://github.com/cbrra/oxicord"
 description = "Rust crate to interact with the Discord API"
 edition = "2024"
+rust-version = "1.100"
 
 [workspace.dependencies]
 oxicord = { path = "./crates/oxicord", version = "0.1.0" }
 oxicord_api_types = { path = "./crates/oxicord_api_types", version = "0.1.0" }
 oxicord_builders = { path = "./crates/oxicord_builders", version = "0.1.0" }
+oxicord_cache = { path = "./crates/oxicord_cache", version = "0.1.0" }
 oxicord_formatters = { path = "./crates/oxicord_formatters", version = "0.1.0" }
 oxicord_gateway = { path = "./crates/oxicord_gateway", version = "0.1.0" }
 oxicord_patterns = { path = "./crates/oxicord_patterns", version = "0.1.0" }

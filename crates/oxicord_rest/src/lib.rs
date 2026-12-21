@@ -6,6 +6,7 @@ mod error;
 mod events;
 mod ratelimit;
 mod routing;
+mod transport;
 
 pub use client::*;
 pub use constants::*;

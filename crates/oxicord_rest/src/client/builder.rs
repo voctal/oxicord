@@ -2,18 +2,11 @@ use crate::client::Rest;
 use crate::events::EVENT_CHANNEL_CAPACITY;
 use crate::{API_VERSION, BASE_URL};
 
-use bytes::Bytes;
-use http_body_util::Full;
+use crate::transport::Transport;
 use hyper::header::HeaderName;
-use hyper_rustls::{HttpsConnector, HttpsConnectorBuilder};
-use hyper_util::client::legacy::Client;
-use hyper_util::client::legacy::connect::HttpConnector;
-use hyper_util::rt::TokioExecutor;
 use oxicord_cdn::{CDN_URL, MEDIA_PROXY_URL};
 use std::time::Duration;
 use tokio::sync::broadcast;
-
-pub(crate) type HyperClient = Client<HttpsConnector<HttpConnector>, Full<Bytes>>;
 
 /// A builder for [`Rest`].
 pub struct RestBuilder {
@@ -157,13 +150,7 @@ impl RestBuilder {
 
     /// Builds the client.
     pub fn build(self) -> Rest {
-        let connector = HttpsConnectorBuilder::new()
-            .with_native_roots()
-            .expect("failed to load native TLS root certificates")
-            .https_only()
-            .enable_http1()
-            .build();
-        let client = Client::builder(TokioExecutor::new()).build(connector);
+        let transport = Transport::new();
 
         let mut user_agent = format!("DiscordBot (oxicord, v{})", env!("CARGO_PKG_VERSION"));
         if let Some(appendix) = &self.user_agent_appendix {
@@ -182,7 +169,7 @@ impl RestBuilder {
         let (events_tx, _) = broadcast::channel(EVENT_CHANNEL_CAPACITY);
 
         Rest {
-            client,
+            transport,
             auth,
             user_agent,
             max_retries: self.max_retries,

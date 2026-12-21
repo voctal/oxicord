@@ -125,5 +125,5 @@ pub struct RestCreateExampleBody {
 ## TODO
 
 - Feature for each version (e.g. `v10`)
-- Missing files: `permissions.rs`, `role.rs`, `sticker.rs`, `poll.rs`, `application.rs`, `entitlement.rs`,
-  `invite.rs`, `oauth2.rs`, `webhook.rs`, ..., and the complete emoji in `emoji.rs`
+- Missing files: `audit_log.rs`, `auto_moderation.rs`, `guild_scheduled_event.rs`, `guild_template.rs`, `sku.rs`,
+  `subscription.rs`, `soundboard.rs`, `stage_instance.rs`, `voice.rs`, `lobby.rs`...

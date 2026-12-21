@@ -12,10 +12,14 @@ pub enum RestError {
     Build(#[from] hyper::http::Error),
 
     #[error("transport error while sending the request: {0}")]
+    #[cfg(all(feature = "hyper", not(target_arch = "wasm32")))]
     Hyper(#[from] hyper_util::client::legacy::Error),
 
     #[error("error while reading the response body: {0}")]
     Body(#[from] hyper::Error),
+
+    #[error("transport error: {0}")]
+    Transport(String),
 
     #[error("request timed out")]
     Timeout,
@@ -25,6 +29,12 @@ pub enum RestError {
 
     #[error("failed to serialize the request body as JSON: {0}")]
     Serialize(Arc<serde_json::Error>),
+
+    #[error("invalid multipart body: {0}")]
+    Multipart(String),
+
+    #[error("invalid query parameters: {0}")]
+    Query(String),
 
     #[error("request was rate limited (route={}, retry_after={}ms)", .0.route, .0.retry_after)]
     RateLimited(Box<RateLimitData>),

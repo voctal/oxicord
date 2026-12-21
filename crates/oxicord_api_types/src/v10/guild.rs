@@ -14,7 +14,11 @@ use crate::v10::{
         ApiDefaultReaction, ChannelFlags, ChannelType, ForumLayoutType, RestForumTag,
         RestOverwrite, SortOrderType, ThreadAutoArchiveDuration, VideoQualityMode,
     },
-    emoji::ApiPartialEmoji,
+    emoji::{ApiEmoji, ApiPartialEmoji},
+    oauth2::OAuth2Scope,
+    permissions::Permissions,
+    role::{ApiRole, ApiRoleColors},
+    sticker::ApiSticker,
     user::{ApiAvatarDecorationData, ApiCollectibles, ApiUser, PresenceStatus},
 };
 
@@ -44,15 +48,10 @@ pub struct ApiGuild {
     pub owner: Option<bool>,
     /// Id of owner.
     pub owner_id: UserId,
-    // TODO: needs `permissions.rs`
-    // /// Total permissions for [the user](https://docs.discord.com/developers/resources/user#get-current-user-guilds) in the guild (excludes overwrites and [implicit permissions](https://docs.discord.com/developers/topics/permissions#implicit-permissions)).
-    // ///
-    // /// These fields are only sent when using the [GET Current User Guilds](https://docs.discord.com/developers/resources/user#get-current-user-guilds) endpoint and are relative to the requested user.
-    // pub permissions: Option<Permissions>,
-    /// [Voice region](https://docs.discord.com/developers/resources/voice#voice-region-object) id for the guild (deprecated).
+    /// Total permissions for [the user](https://docs.discord.com/developers/resources/user#get-current-user-guilds) in the guild (excludes overwrites and [implicit permissions](https://docs.discord.com/developers/topics/permissions#implicit-permissions)).
     ///
-    /// This field is deprecated and is replaced by [channel.rtc_region](https://docs.discord.com/developers/resources/channel#channel-object-channel-structure).
-    pub region: Option<String>,
+    /// These fields are only sent when using the [GET Current User Guilds](https://docs.discord.com/developers/resources/user#get-current-user-guilds) endpoint and are relative to the requested user.
+    pub permissions: Option<Permissions>,
     /// Id of afk channel.
     #[nullable]
     pub afk_channel_id: Option<ChannelId>,
@@ -68,12 +67,10 @@ pub struct ApiGuild {
     pub default_message_notifications: GuildDefaultMessageNotifications,
     /// [Explicit content filter level](https://docs.discord.com/developers/resources/guild#guild-object-explicit-content-filter-level).
     pub explicit_content_filter: GuildExplicitContentFilter,
-    // TODO: needs `role.rs`
-    // /// Roles in the guild.
-    // pub roles: Vec<ApiRole>,
-    // TODO: needs `emoji.rs`
-    // /// Custom guild emojis.
-    // pub emojis: Vec<ApiEmoji>,
+    /// Roles in the guild.
+    pub roles: Vec<ApiRole>,
+    /// Custom guild emojis.
+    pub emojis: Vec<ApiEmoji>,
     /// Enabled guild features.
     pub features: Vec<GuildFeature>,
     /// Required [MFA level](https://docs.discord.com/developers/resources/guild#guild-object-mfa-level) for the guild.
@@ -123,9 +120,8 @@ pub struct ApiGuild {
     pub welcome_screen: Option<ApiGuildWelcomeScreen>,
     /// [Guild age-restriction level](https://docs.discord.com/developers/resources/guild#guild-object-guild-nsfw-level).
     pub nsfw_level: GuildNsfwLevel,
-    // TODO: needs `sticker.rs`
-    // /// Custom guild stickers.
-    // pub stickers: Option<Vec<ApiSticker>>,
+    /// Custom guild stickers.
+    pub stickers: Option<Vec<ApiSticker>>,
     /// Whether the guild has the boost progress bar enabled.
     pub premium_progress_bar_enabled: bool,
     /// The id of the channel where admins and moderators of Community guilds receive safety alerts from Discord.
@@ -134,6 +130,35 @@ pub struct ApiGuild {
     /// The incidents data for this guild.
     #[nullable]
     pub incidents_data: Option<ApiGuildIncidentsData>,
+}
+
+/// A guild with only some of its fields, like the guild of an invite, an application or a webhook.
+///
+/// See <https://docs.discord.com/developers/resources/guild#guild-object-guild-structure>
+#[discord_type]
+pub struct ApiPartialGuild {
+    /// Guild id.
+    pub id: GuildId,
+    /// Guild name (2-100 characters, excluding trailing and leading whitespace).
+    pub name: Option<String>,
+    /// [Icon hash](https://docs.discord.com/developers/reference#image-formatting).
+    pub icon: Option<String>,
+    /// [Splash hash](https://docs.discord.com/developers/reference#image-formatting).
+    pub splash: Option<String>,
+    /// [Banner hash](https://docs.discord.com/developers/reference#image-formatting).
+    pub banner: Option<String>,
+    /// The description of the guild.
+    pub description: Option<String>,
+    /// Enabled guild features.
+    pub features: Option<Vec<GuildFeature>>,
+    /// [Verification level](https://docs.discord.com/developers/resources/guild#guild-object-verification-level) required for the guild.
+    pub verification_level: Option<GuildVerificationLevel>,
+    /// The vanity url code for the guild.
+    pub vanity_url_code: Option<String>,
+    /// Guild [NSFW level](https://docs.discord.com/developers/resources/guild#guild-object-guild-nsfw-level).
+    pub nsfw_level: Option<GuildNsfwLevel>,
+    /// The number of boosts this guild currently has.
+    pub premium_subscription_count: Option<u32>,
 }
 
 /// A guild that is not available to the client, or that the client left.
@@ -350,9 +375,8 @@ pub struct ApiGuildPreview {
     /// [Discovery splash hash](https://docs.discord.com/developers/reference#image-formatting).
     #[nullable]
     pub discovery_splash: Option<String>,
-    // TODO: needs `emoji.rs`
-    // /// Custom guild emojis.
-    // pub emojis: Vec<ApiEmoji>,
+    /// Custom guild emojis.
+    pub emojis: Vec<ApiEmoji>,
     /// Enabled guild features.
     pub features: Vec<GuildFeature>,
     /// Approximate number of members in this guild.
@@ -362,9 +386,8 @@ pub struct ApiGuildPreview {
     /// The description for the guild.
     #[nullable]
     pub description: Option<String>,
-    // TODO: needs `sticker.rs`
-    // /// Custom guild stickers.
-    // pub stickers: Vec<ApiSticker>,
+    /// Custom guild stickers.
+    pub stickers: Vec<ApiSticker>,
 }
 
 /// The settings of the widget of a guild.
@@ -488,9 +511,8 @@ pub struct ApiGuildMember {
     pub flags: GuildMemberFlags,
     /// Whether the user has not yet passed the guild's [Membership Screening](https://docs.discord.com/developers/resources/guild#membership-screening-object) requirements.
     pub pending: Option<bool>,
-    // TODO: needs `permissions.rs`
-    // /// Total permissions of the member in the channel, including overwrites, returned when in the interaction object.
-    // pub permissions: Option<Permissions>,
+    /// Total permissions of the member in the channel, including overwrites, returned when in the interaction object.
+    pub permissions: Option<Permissions>,
     /// When the user's [timeout](https://support.discord.com/hc/en-us/articles/4413305239191-Time-Out-FAQ) will expire and the user will be able to communicate in the guild again, null or a time in the past if the user is not timed out.
     pub communication_disabled_until: Option<Timestamp>,
     /// Data for the member's guild avatar decoration.
@@ -527,9 +549,8 @@ pub struct ApiPartialGuildMember {
     pub flags: Option<GuildMemberFlags>,
     /// Whether the user has not yet passed the guild's [Membership Screening](https://docs.discord.com/developers/resources/guild#membership-screening-object) requirements.
     pub pending: Option<bool>,
-    // TODO: needs `permissions.rs`
-    // /// Total permissions of the member in the channel, including overwrites, returned when in the interaction object.
-    // pub permissions: Option<Permissions>,
+    /// Total permissions of the member in the channel, including overwrites, returned when in the interaction object.
+    pub permissions: Option<Permissions>,
     /// When the user's [timeout](https://support.discord.com/hc/en-us/articles/4413305239191-Time-Out-FAQ) will expire and the user will be able to communicate in the guild again, null or a time in the past if the user is not timed out.
     pub communication_disabled_until: Option<Timestamp>,
     /// Data for the member's guild avatar decoration.
@@ -640,9 +661,8 @@ pub struct ApiGuildIntegration {
     pub revoked: Option<bool>,
     /// The bot/OAuth2 application for discord integrations.
     pub application: Option<ApiGuildIntegrationApplication>,
-    // TODO: needs `oauth2.rs`
-    // /// The scopes the application has been authorized for.
-    // pub scopes: Option<Vec<OAuth2Scope>>,
+    /// The scopes the application has been authorized for.
+    pub scopes: Option<Vec<OAuth2Scope>>,
 }
 
 /// The type of an [`ApiGuildIntegration`].
@@ -853,8 +873,6 @@ pub struct RestGetGuildQuery {
 pub struct RestUpdateGuildBody {
     /// Guild name.
     pub name: Option<String>,
-    /// Guild [voice region](https://docs.discord.com/developers/resources/voice#voice-region-object) id (deprecated).
-    pub region: Option<Option<String>>,
     /// [Verification level](https://docs.discord.com/developers/resources/guild#guild-object-verification-level).
     pub verification_level: Option<Option<GuildVerificationLevel>>,
     /// Default [message notification level](https://docs.discord.com/developers/resources/guild#guild-object-default-message-notification-level).
@@ -1020,15 +1038,14 @@ pub struct RestSearchGuildMembersQuery {
     pub limit: Option<u16>,
 }
 
-// TODO: needs `permissions.rs`
-// /// Response of [`Route::GetGuildMemberPermissions`](crate::v10::routes::Route::GetGuildMemberPermissions).
-// ///
-// /// See <https://docs.discord.com/developers/resources/guild#get-guild-member-permissions-permissions-response>
-// #[discord_type]
-// pub struct RestGetGuildMemberPermissionsResponse {
-//     /// The computed permissions.
-//     pub permissions: Permissions,
-// }
+/// Response of [`Route::GetGuildMemberPermissions`](crate::v10::routes::Route::GetGuildMemberPermissions).
+///
+/// See <https://docs.discord.com/developers/resources/guild#get-guild-member-permissions-permissions-response>
+#[discord_type]
+pub struct RestGetGuildMemberPermissionsResponse {
+    /// The computed permissions.
+    pub permissions: Permissions,
+}
 
 /// Body of [`Route::AddGuildMember`](crate::v10::routes::Route::AddGuildMember).
 ///
@@ -1136,10 +1153,6 @@ pub struct RestListGuildBansQuery {
 #[discord_type]
 #[derive(DiscordBuilder)]
 pub struct RestBanUserFromGuildBody {
-    /// Number of days to delete messages for (0-7) (deprecated).
-    ///
-    /// Defaults to `0`.
-    pub delete_message_days: Option<u8>,
     /// Number of seconds to delete messages for, between 0 and 604800 (7 days).
     ///
     /// Defaults to `0`.
@@ -1171,15 +1184,14 @@ pub struct RestBulkBanUsersFromGuildResponse {
     pub failed_users: Vec<UserId>,
 }
 
-// TODO: needs `permissions.rs`
-// /// Response of [`Route::GetGuildRolePermissions`](crate::v10::routes::Route::GetGuildRolePermissions).
-// ///
-// /// See <https://docs.discord.com/developers/resources/guild#get-guild-role-permissions-permissions-response>
-// #[discord_type]
-// pub struct RestGetGuildRolePermissionsResponse {
-//     /// The computed permissions.
-//     pub permissions: Permissions,
-// }
+/// Response of [`Route::GetGuildRolePermissions`](crate::v10::routes::Route::GetGuildRolePermissions).
+///
+/// See <https://docs.discord.com/developers/resources/guild#get-guild-role-permissions-permissions-response>
+#[discord_type]
+pub struct RestGetGuildRolePermissionsResponse {
+    /// The computed permissions.
+    pub permissions: Permissions,
+}
 
 /// Body of [`Route::CreateGuildRole`](crate::v10::routes::Route::CreateGuildRole).
 ///
@@ -1191,22 +1203,14 @@ pub struct RestCreateGuildRoleBody {
     ///
     /// Defaults to "new role".
     pub name: Option<String>,
-    // TODO: needs `permissions.rs`
-    // /// Bitwise value of the enabled/disabled permissions.
-    // ///
-    // /// Defaults to @everyone permissions in guild.
-    // pub permissions: Option<Permissions>,
-    /// **Deprecated** RGB color value.
+    /// Bitwise value of the enabled/disabled permissions.
     ///
-    /// Defaults to `0`.
+    /// Defaults to @everyone permissions in guild.
+    pub permissions: Option<Permissions>,
+    /// The role's colors.
     ///
-    /// `color` will still be returned by the API, but using the `colors` field is recommended when doing requests.
-    pub color: Option<u32>,
-    // TODO: needs `role.rs`
-    // /// The role's colors.
-    // ///
-    // /// Defaults to [default role colors object](https://docs.discord.com/developers/topics/permissions#role-object-default-role-colors-object).
-    // pub colors: Option<ApiRoleColors>,
+    /// Defaults to [default role colors object](https://docs.discord.com/developers/topics/permissions#role-object-default-role-colors-object).
+    pub colors: Option<ApiRoleColors>,
     /// Whether the role should be displayed separately in the sidebar.
     ///
     /// Defaults to `false`.
@@ -1241,16 +1245,10 @@ pub struct RestBulkUpdateGuildRolesItem {
 pub struct RestUpdateGuildRoleBody {
     /// Name of the role, max 100 characters.
     pub name: Option<Option<String>>,
-    // TODO: needs `permissions.rs`
-    // /// Bitwise value of the enabled/disabled permissions.
-    // pub permissions: Option<Option<Permissions>>,
-    /// **Deprecated** RGB color value.
-    ///
-    /// `color` will still be returned by the API, but using the `colors` field is recommended when doing requests.
-    pub color: Option<Option<u32>>,
-    // TODO: needs `role.rs`
-    // /// The role's colors.
-    // pub colors: Option<Option<ApiRoleColors>>,
+    /// Bitwise value of the enabled/disabled permissions.
+    pub permissions: Option<Option<Permissions>>,
+    /// The role's colors.
+    pub colors: Option<Option<ApiRoleColors>>,
     /// Whether the role should be displayed separately in the sidebar.
     pub hoist: Option<Option<bool>>,
     /// The role's icon image (if the guild has the `ROLE_ICONS` feature).
@@ -1300,8 +1298,6 @@ pub struct RestPruneGuildBody {
     pub compute_prune_count: Option<bool>,
     /// Role(s) to include.
     pub include_roles: Option<Vec<RoleId>>,
-    /// Reason for the prune (deprecated).
-    pub reason: Option<String>,
 }
 
 /// Response of [`Route::PruneGuild`](crate::v10::routes::Route::PruneGuild).

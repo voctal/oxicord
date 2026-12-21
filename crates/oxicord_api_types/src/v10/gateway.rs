@@ -1,14 +1,23 @@
 //! Gateway types, behind the `gateway` feature.
 
 use crate::v10::{
-    application::ApplicationFlags,
-    channel::{ApiChannel, ApiMessage, ChannelType},
-    guild::{ApiGuild, ApiGuildMember, ApiPartialGuildMember, ApiUnavailableGuild},
+    application::{ApiPartialApplication, ApplicationFlags},
+    channel::{ApiChannel, ApiMessage, ApiThreadMember, ChannelType, ReactionType},
+    emoji::{ApiEmoji, ApiPartialEmoji},
+    guild::{
+        ApiGuild, ApiGuildIntegration, ApiGuildMember, ApiPartialGuildMember, ApiUnavailableGuild,
+    },
+    invite::InviteTargetType,
+    role::ApiRole,
+    sticker::ApiSticker,
     user::{ApiUser, PresenceStatus},
 };
 use jiff::Timestamp;
 use oxicord_macros::{discord_bitflags, discord_enum, discord_str_enum, discord_type};
-use oxicord_snowflake::{ApplicationId, ChannelId, EmojiId, GuildId, UserId};
+use oxicord_snowflake::{
+    ApplicationId, ChannelId, EmojiId, GuildId, IntegrationId, MessageId, RoleId, ScheduledEventId,
+    UserId,
+};
 use serde::Serialize;
 
 /// See <https://docs.discord.com/developers/topics/opcodes-and-status-codes#gateway-gateway-opcodes>
@@ -1144,6 +1153,402 @@ pub struct GatewayRateLimitedMeta {
     pub nonce: Option<String>,
 }
 
+/// Payload of CHANNEL_INFO.
+#[discord_type]
+pub struct GatewayChannelInfo {
+    /// The guild id.
+    pub guild_id: GuildId,
+    /// Ephemeral data for channels in the guild.
+    pub channels: Vec<GatewayChannelInfoChannel>,
+}
+
+#[discord_type]
+pub struct GatewayChannelInfoChannel {
+    /// The channel id.
+    pub id: ChannelId,
+    /// The voice channel status.
+    pub status: Option<String>,
+    /// Unix timestamp (in seconds) of when the voice session started
+    pub voice_start_time: Option<u64>,
+}
+
+/// Payload of VOICE_CHANNEL_STATUS_UPDATE.
+#[discord_type]
+pub struct GatewayVoiceChannelStatusUpdate {
+    /// The channel id.
+    pub id: ChannelId,
+    /// The guild id.
+    pub guild_id: GuildId,
+    /// The new voice channel status.
+    #[nullable]
+    pub status: Option<String>,
+}
+
+/// Payload of VOICE_CHANNEL_START_TIME_UPDATE.
+#[discord_type]
+pub struct GatewayVoiceChannelStartTimeUpdate {
+    /// The channel id.
+    pub id: ChannelId,
+    /// The guild id.
+    pub guild_id: GuildId,
+    /// Unix timestamp (in seconds) of when the voice session started
+    #[nullable]
+    pub voice_start_time: Option<u64>,
+}
+
+/// Payload of THREAD_CREATE.
+#[discord_type]
+pub struct GatewayThreadCreate {
+    #[serde(flatten)]
+    pub thread: ApiChannel,
+    /// Present when the thread was newly created.
+    pub newly_created: Option<bool>,
+}
+
+/// Payload of THREAD_LIST_SYNC.
+#[discord_type]
+pub struct GatewayThreadListSync {
+    /// ID of the guild.
+    pub guild_id: GuildId,
+    /// Parent channel IDs whose threads are being synced.
+    /// If omitted, then threads were synced for the entire guild.
+    /// This array may contain channel_ids that have no active
+    /// threads as well, so you know to clear that data.
+    pub channel_ids: Option<Vec<ChannelId>>,
+    /// All active threads in the given channels that the current user can access.
+    pub threads: Vec<ApiChannel>,
+    /// All thread member objects from the synced threads for the current user, indicating which threads the current user has been added to.
+    pub members: Vec<ApiThreadMember>,
+}
+
+/// Payload of THREAD_MEMBER_UPDATE.
+#[discord_type]
+pub struct GatewayThreadMemberUpdate {
+    #[serde(flatten)]
+    pub member: ApiThreadMember,
+    /// ID of the guild.
+    pub guild_id: GuildId,
+}
+
+/// A thread member included in THREAD_MEMBERS_UPDATE.
+#[discord_type]
+pub struct GatewayAddedThreadMember {
+    #[serde(flatten)]
+    pub member: ApiThreadMember,
+    #[nullable]
+    pub presence: Option<GatewayPresenceUpdate>,
+}
+
+/// Payload of THREAD_MEMBERS_UPDATE.
+#[discord_type]
+pub struct GatewayThreadMembersUpdate {
+    /// ID of the thread.
+    pub id: ChannelId,
+    /// ID of the guild.
+    pub guild_id: GuildId,
+    /// Approximate number of members in the thread, capped at 50.
+    pub member_count: u32,
+    /// Users who were added to the thread.
+    pub added_members: Option<Vec<GatewayAddedThreadMember>>,
+    /// ID of the users who were removed from the thread.
+    pub removed_member_ids: Option<Vec<UserId>>,
+}
+
+/// Payload of CHANNEL_PINS_UPDATE.
+#[discord_type]
+pub struct GatewayChannelPinsUpdate {
+    /// ID of the guild.
+    pub guild_id: Option<GuildId>,
+    /// ID of the channel.
+    pub channel_id: ChannelId,
+    /// Time at which the most recent pinned message was pinned.
+    #[nullable]
+    pub last_pin_timestamp: Option<Timestamp>,
+}
+
+/// Payload shared by GUILD_BAN_ADD, GUILD_BAN_REMOVE and GUILD_MEMBER_REMOVE.
+#[discord_type]
+pub struct GatewayGuildUser {
+    pub guild_id: GuildId,
+    pub user: ApiUser,
+}
+
+/// Payload of GUILD_EMOJIS_UPDATE.
+#[discord_type]
+pub struct GatewayGuildEmojisUpdate {
+    pub guild_id: GuildId,
+    pub emojis: Vec<ApiEmoji>,
+}
+
+/// Payload of GUILD_STICKERS_UPDATE.
+#[discord_type]
+pub struct GatewayGuildStickersUpdate {
+    pub guild_id: GuildId,
+    pub stickers: Vec<ApiSticker>,
+}
+
+/// Payload of GUILD_INTEGRATIONS_UPDATE.
+#[discord_type]
+pub struct GatewayGuildIntegrationsUpdate {
+    pub guild_id: GuildId,
+}
+
+/// Payload of GUILD_MEMBER_ADD.
+#[discord_type]
+pub struct GatewayGuildMemberAdd {
+    #[serde(flatten)]
+    pub member: ApiGuildMember,
+    pub guild_id: GuildId,
+}
+
+/// Payload of GUILD_MEMBER_UPDATE.
+#[discord_type]
+pub struct GatewayGuildMemberUpdate {
+    #[serde(flatten)]
+    pub member: ApiPartialGuildMember,
+    pub guild_id: GuildId,
+    pub user: ApiUser,
+}
+
+/// Payload of GUILD_MEMBERS_CHUNK.
+#[discord_type]
+pub struct GatewayGuildMembersChunk {
+    pub guild_id: GuildId,
+    pub members: Vec<ApiGuildMember>,
+    pub chunk_index: u32,
+    pub chunk_count: u32,
+    pub not_found: Option<Vec<UserId>>,
+    pub presences: Option<Vec<GatewayPresenceUpdate>>,
+    pub nonce: Option<String>,
+}
+
+/// Payload shared by GUILD_ROLE_CREATE and GUILD_ROLE_UPDATE.
+#[discord_type]
+pub struct GatewayGuildRole {
+    pub guild_id: GuildId,
+    pub role: ApiRole,
+}
+
+/// Payload of GUILD_ROLE_DELETE.
+#[discord_type]
+pub struct GatewayGuildRoleDelete {
+    pub guild_id: GuildId,
+    pub role_id: RoleId,
+}
+
+/// Payload shared by scheduled event user add and remove.
+#[discord_type]
+pub struct GatewayScheduledEventUser {
+    pub guild_scheduled_event_id: ScheduledEventId,
+    pub user_id: UserId,
+    pub guild_id: GuildId,
+}
+
+/// Payload shared by INTEGRATION_CREATE and INTEGRATION_UPDATE.
+#[discord_type]
+pub struct GatewayIntegration {
+    #[serde(flatten)]
+    pub integration: ApiGuildIntegration,
+    pub guild_id: GuildId,
+}
+
+/// Payload of INTEGRATION_DELETE.
+#[discord_type]
+pub struct GatewayIntegrationDelete {
+    pub id: IntegrationId,
+    pub guild_id: GuildId,
+    pub application_id: Option<ApplicationId>,
+}
+
+/// Payload of INVITE_CREATE. Gateway invites contain channel and guild IDs rather than objects.
+#[discord_type]
+pub struct GatewayInviteCreate {
+    /// Channel the invite is for.
+    pub channel_id: ChannelId,
+    /// Unique invite code.
+    pub code: String,
+    /// Time at which the invite was created.
+    pub created_at: Timestamp,
+    /// Guild of the invite.
+    pub guild_id: Option<GuildId>,
+    /// User that created the invite.
+    pub inviter: Option<ApiUser>,
+    /// How long the invite is valid for (in seconds).
+    pub max_age: u32,
+    /// Maximum number of times the invite can be used.
+    pub max_uses: u32,
+    /// Type of target for this voice channel invite.
+    pub target_type: Option<InviteTargetType>,
+    /// User whose stream to display for this voice channel stream invite.
+    pub target_user: Option<ApiUser>,
+    /// Embedded application to open for this voice channel embedded application invite.
+    pub target_application: Option<ApiPartialApplication>,
+    /// Whether or not the invite is temporary (invited users will be kicked on disconnect unless they’re assigned a role).
+    pub temporary: bool,
+    /// How many times the invite has been used (always will be 0).
+    pub uses: u32,
+    /// The expiration date of this invite.
+    #[nullable]
+    pub expires_at: Option<Timestamp>,
+    /// The role ID(s) for roles in the guild given to the users that accept this invite.
+    pub role_ids: Option<Vec<RoleId>>,
+}
+
+/// Payload of INVITE_DELETE.
+#[discord_type]
+pub struct GatewayInviteDelete {
+    pub channel_id: ChannelId,
+    pub guild_id: Option<GuildId>,
+    pub code: String,
+}
+
+/// Payload of MESSAGE_DELETE.
+#[discord_type]
+pub struct GatewayMessageDelete {
+    pub id: MessageId,
+    pub channel_id: ChannelId,
+    pub guild_id: Option<GuildId>,
+}
+
+/// Payload of MESSAGE_DELETE_BULK.
+#[discord_type]
+pub struct GatewayMessageDeleteBulk {
+    pub ids: Vec<MessageId>,
+    pub channel_id: ChannelId,
+    pub guild_id: Option<GuildId>,
+}
+
+/// Payload of MESSAGE_REACTION_ADD.
+#[discord_type]
+pub struct GatewayMessageReactionAdd {
+    pub user_id: UserId,
+    pub channel_id: ChannelId,
+    pub message_id: MessageId,
+    pub guild_id: Option<GuildId>,
+    /// Member who reacted if this happened in a guild.
+    pub member: Option<ApiGuildMember>,
+    /// Emoji used to react.
+    pub emoji: ApiPartialEmoji,
+    /// ID of the user who authored the message which was reacted to.
+    pub message_author_id: Option<UserId>,
+    /// true if this is a super-reaction.
+    pub burst: bool,
+    /// Colors used for super-reaction animation in "#rrggbb" format.
+    pub burst_colors: Option<Vec<String>>,
+    /// The type of reaction.
+    #[serde(rename = "type")]
+    pub kind: ReactionType,
+}
+
+/// Payload of MESSAGE_REACTION_REMOVE.
+#[discord_type]
+pub struct GatewayMessageReactionRemove {
+    pub user_id: UserId,
+    pub channel_id: ChannelId,
+    pub message_id: MessageId,
+    pub guild_id: Option<GuildId>,
+    /// Emoji used to react.
+    pub emoji: ApiPartialEmoji,
+    /// true if this was a super-reaction.
+    pub burst: bool,
+    /// The type of reaction.
+    #[serde(rename = "type")]
+    pub kind: ReactionType,
+}
+
+/// Payload of MESSAGE_REACTION_REMOVE_ALL.
+#[discord_type]
+pub struct GatewayMessageReactionRemoveAll {
+    pub channel_id: ChannelId,
+    pub message_id: MessageId,
+    pub guild_id: Option<GuildId>,
+}
+
+/// Payload of MESSAGE_REACTION_REMOVE_EMOJI.
+#[discord_type]
+pub struct GatewayMessageReactionRemoveEmoji {
+    pub channel_id: ChannelId,
+    pub message_id: MessageId,
+    pub guild_id: Option<GuildId>,
+    pub emoji: ApiPartialEmoji,
+}
+
+/// Payload shared by MESSAGE_POLL_VOTE_ADD and MESSAGE_POLL_VOTE_REMOVE.
+#[discord_type]
+pub struct GatewayMessagePollVote {
+    pub user_id: UserId,
+    pub channel_id: ChannelId,
+    pub message_id: MessageId,
+    pub guild_id: Option<GuildId>,
+    pub answer_id: u32,
+}
+
+/// A user in a presence update may contain only an ID.
+#[discord_type]
+pub struct GatewayPresenceUser {
+    pub id: UserId,
+    pub username: Option<String>,
+    pub discriminator: Option<String>,
+    pub global_name: Option<String>,
+    pub avatar: Option<String>,
+    pub bot: Option<bool>,
+}
+
+/// Platform-specific statuses in a presence update.
+#[discord_type]
+pub struct GatewayClientStatus {
+    pub desktop: Option<PresenceStatus>,
+    pub mobile: Option<PresenceStatus>,
+    /// User's status set for an active web (browser, bot user) application session.
+    pub web: Option<PresenceStatus>,
+    pub vr: Option<PresenceStatus>,
+}
+
+/// Payload of PRESENCE_UPDATE.
+#[discord_type]
+pub struct GatewayPresenceUpdate {
+    pub user: GatewayPresenceUser,
+    pub guild_id: GuildId,
+    pub status: PresenceStatus,
+    /// User's current activities.
+    pub activities: Vec<GatewayActivity>,
+    /// User's platform-dependent status.
+    pub client_status: GatewayClientStatus,
+}
+
+/// Payload of TYPING_START.
+#[discord_type]
+pub struct GatewayTypingStart {
+    pub channel_id: ChannelId,
+    pub guild_id: Option<GuildId>,
+    pub user_id: UserId,
+    /// Unix time in seconds.
+    pub timestamp: u64,
+    pub member: Option<ApiGuildMember>,
+}
+
+/// Payload of VOICE_SERVER_UPDATE.
+///
+/// Sent when a guild's voice server is updated. This is sent when initially
+/// connecting to voice, and when the current voice instance fails over to a new server.
+#[discord_type]
+pub struct GatewayVoiceServerUpdate {
+    /// Voice connection token.
+    pub token: String,
+    /// Guild this voice server update is for.
+    pub guild_id: GuildId,
+    /// Voice server host.
+    #[nullable]
+    pub endpoint: Option<String>,
+}
+
+/// Payload of WEBHOOKS_UPDATE.
+#[discord_type]
+pub struct GatewayWebhooksUpdate {
+    pub guild_id: GuildId,
+    pub channel_id: ChannelId,
+}
+
 #[cfg(test)]
 mod events_tests {
     use super::*;
@@ -1219,6 +1624,8 @@ mod events_tests {
                 "verification_level":0,
                 "default_message_notifications":0,
                 "explicit_content_filter":0,
+                "roles":[],
+                "emojis":[],
                 "features":[],
                 "mfa_level":0,
                 "system_channel_flags":0,

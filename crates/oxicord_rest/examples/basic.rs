@@ -7,7 +7,7 @@ async fn main() {
     let token = std::env::var("TOKEN").unwrap();
     let rest = RestBuilder::default().token(token).build();
 
-    let user: ApiUser = rest.get("/users/@me").await.unwrap();
+    let user: ApiUser = rest.request().get("/users/@me").send().await.unwrap();
 
     println!("User: {user:#?}");
 }
