@@ -1,6 +1,10 @@
-use oxicord_api_types::v10::gateway::{
-    GatewayDispatchEvent, GatewayGuildCreate, GatewayMessageCreate, GatewayRateLimitedDispatchData,
-    GatewayReadyDispatchData,
+use oxicord_api_types::v10::{
+    channel::ApiChannel,
+    entitlement::ApiEntitlement,
+    gateway::*,
+    guild::{ApiGuild, ApiUnavailableGuild},
+    interactions::{ApiGuildApplicationCommandPermissions, ApiInteraction},
+    user::ApiUser,
 };
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -140,6 +144,59 @@ pub enum GatewayDispatchData {
     RateLimited(GatewayRateLimitedDispatchData),
     GuildCreate(Box<GatewayGuildCreate>),
     MessageCreate(Box<GatewayMessageCreate>),
+    ApplicationCommandPermissionsUpdate(Box<ApiGuildApplicationCommandPermissions>),
+    ChannelCreate(Box<ApiChannel>),
+    ChannelUpdate(Box<ApiChannel>),
+    ChannelDelete(Box<ApiChannel>),
+    ChannelInfo(Box<GatewayChannelInfo>),
+    ChannelPinsUpdate(Box<GatewayChannelPinsUpdate>),
+    ThreadCreate(Box<GatewayThreadCreate>),
+    ThreadUpdate(Box<ApiChannel>),
+    ThreadDelete(Box<ApiChannel>),
+    ThreadListSync(Box<GatewayThreadListSync>),
+    ThreadMemberUpdate(Box<GatewayThreadMemberUpdate>),
+    ThreadMembersUpdate(Box<GatewayThreadMembersUpdate>),
+    EntitlementCreate(Box<ApiEntitlement>),
+    EntitlementUpdate(Box<ApiEntitlement>),
+    EntitlementDelete(Box<ApiEntitlement>),
+    GuildUpdate(Box<ApiGuild>),
+    GuildDelete(Box<ApiUnavailableGuild>),
+    GuildBanAdd(Box<GatewayGuildUser>),
+    GuildBanRemove(Box<GatewayGuildUser>),
+    GuildEmojisUpdate(Box<GatewayGuildEmojisUpdate>),
+    GuildStickersUpdate(Box<GatewayGuildStickersUpdate>),
+    GuildIntegrationsUpdate(Box<GatewayGuildIntegrationsUpdate>),
+    GuildMemberAdd(Box<GatewayGuildMemberAdd>),
+    GuildMemberRemove(Box<GatewayGuildUser>),
+    GuildMemberUpdate(Box<GatewayGuildMemberUpdate>),
+    GuildMembersChunk(Box<GatewayGuildMembersChunk>),
+    GuildRoleCreate(Box<GatewayGuildRole>),
+    GuildRoleUpdate(Box<GatewayGuildRole>),
+    GuildRoleDelete(Box<GatewayGuildRoleDelete>),
+    GuildScheduledEventUserAdd(Box<GatewayScheduledEventUser>),
+    GuildScheduledEventUserRemove(Box<GatewayScheduledEventUser>),
+    IntegrationCreate(Box<GatewayIntegration>),
+    IntegrationUpdate(Box<GatewayIntegration>),
+    IntegrationDelete(Box<GatewayIntegrationDelete>),
+    InteractionCreate(Box<ApiInteraction>),
+    InviteCreate(Box<GatewayInviteCreate>),
+    InviteDelete(Box<GatewayInviteDelete>),
+    MessageUpdate(Box<GatewayMessageCreate>),
+    MessageDelete(Box<GatewayMessageDelete>),
+    MessageDeleteBulk(Box<GatewayMessageDeleteBulk>),
+    MessageReactionAdd(Box<GatewayMessageReactionAdd>),
+    MessageReactionRemove(Box<GatewayMessageReactionRemove>),
+    MessageReactionRemoveAll(Box<GatewayMessageReactionRemoveAll>),
+    MessageReactionRemoveEmoji(Box<GatewayMessageReactionRemoveEmoji>),
+    MessagePollVoteAdd(Box<GatewayMessagePollVote>),
+    MessagePollVoteRemove(Box<GatewayMessagePollVote>),
+    PresenceUpdate(Box<GatewayPresenceUpdate>),
+    TypingStart(Box<GatewayTypingStart>),
+    UserUpdate(Box<ApiUser>),
+    VoiceChannelStartTimeUpdate(Box<GatewayVoiceChannelStartTimeUpdate>),
+    VoiceChannelStatusUpdate(Box<GatewayVoiceChannelStatusUpdate>),
+    VoiceServerUpdate(Box<GatewayVoiceServerUpdate>),
+    WebhooksUpdate(Box<GatewayWebhooksUpdate>),
     Raw(Dispatch),
 }
 
@@ -164,6 +221,165 @@ impl RawGatewayEvent {
                     }
                     GatewayDispatchEvent::MessageCreate => {
                         GatewayDispatchData::MessageCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ApplicationCommandPermissionsUpdate => {
+                        GatewayDispatchData::ApplicationCommandPermissionsUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ChannelCreate => {
+                        GatewayDispatchData::ChannelCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ChannelUpdate => {
+                        GatewayDispatchData::ChannelUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ChannelDelete => {
+                        GatewayDispatchData::ChannelDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ChannelInfo => {
+                        GatewayDispatchData::ChannelInfo(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ChannelPinsUpdate => {
+                        GatewayDispatchData::ChannelPinsUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ThreadCreate => {
+                        GatewayDispatchData::ThreadCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ThreadUpdate => {
+                        GatewayDispatchData::ThreadUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ThreadDelete => {
+                        GatewayDispatchData::ThreadDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ThreadListSync => {
+                        GatewayDispatchData::ThreadListSync(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ThreadMemberUpdate => {
+                        GatewayDispatchData::ThreadMemberUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::ThreadMembersUpdate => {
+                        GatewayDispatchData::ThreadMembersUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::EntitlementCreate => {
+                        GatewayDispatchData::EntitlementCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::EntitlementUpdate => {
+                        GatewayDispatchData::EntitlementUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::EntitlementDelete => {
+                        GatewayDispatchData::EntitlementDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildUpdate => {
+                        GatewayDispatchData::GuildUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildDelete => {
+                        GatewayDispatchData::GuildDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildBanAdd => {
+                        GatewayDispatchData::GuildBanAdd(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildBanRemove => {
+                        GatewayDispatchData::GuildBanRemove(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildEmojisUpdate => {
+                        GatewayDispatchData::GuildEmojisUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildStickersUpdate => {
+                        GatewayDispatchData::GuildStickersUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildIntegrationsUpdate => {
+                        GatewayDispatchData::GuildIntegrationsUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildMemberAdd => {
+                        GatewayDispatchData::GuildMemberAdd(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildMemberRemove => {
+                        GatewayDispatchData::GuildMemberRemove(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildMemberUpdate => {
+                        GatewayDispatchData::GuildMemberUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildMembersChunk => {
+                        GatewayDispatchData::GuildMembersChunk(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildRoleCreate => {
+                        GatewayDispatchData::GuildRoleCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildRoleUpdate => {
+                        GatewayDispatchData::GuildRoleUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildRoleDelete => {
+                        GatewayDispatchData::GuildRoleDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildScheduledEventUserAdd => {
+                        GatewayDispatchData::GuildScheduledEventUserAdd(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildScheduledEventUserRemove => {
+                        GatewayDispatchData::GuildScheduledEventUserRemove(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::IntegrationCreate => {
+                        GatewayDispatchData::IntegrationCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::IntegrationUpdate => {
+                        GatewayDispatchData::IntegrationUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::IntegrationDelete => {
+                        GatewayDispatchData::IntegrationDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::InteractionCreate => {
+                        GatewayDispatchData::InteractionCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::InviteCreate => {
+                        GatewayDispatchData::InviteCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::InviteDelete => {
+                        GatewayDispatchData::InviteDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessageUpdate => {
+                        GatewayDispatchData::MessageUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessageDelete => {
+                        GatewayDispatchData::MessageDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessageDeleteBulk => {
+                        GatewayDispatchData::MessageDeleteBulk(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessageReactionAdd => {
+                        GatewayDispatchData::MessageReactionAdd(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessageReactionRemove => {
+                        GatewayDispatchData::MessageReactionRemove(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessageReactionRemoveAll => {
+                        GatewayDispatchData::MessageReactionRemoveAll(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessageReactionRemoveEmoji => {
+                        GatewayDispatchData::MessageReactionRemoveEmoji(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessagePollVoteAdd => {
+                        GatewayDispatchData::MessagePollVoteAdd(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::MessagePollVoteRemove => {
+                        GatewayDispatchData::MessagePollVoteRemove(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::PresenceUpdate => {
+                        GatewayDispatchData::PresenceUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::TypingStart => {
+                        GatewayDispatchData::TypingStart(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::UserUpdate => {
+                        GatewayDispatchData::UserUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::VoiceChannelStartTimeUpdate => {
+                        GatewayDispatchData::VoiceChannelStartTimeUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::VoiceChannelStatusUpdate => {
+                        GatewayDispatchData::VoiceChannelStatusUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::VoiceServerUpdate => {
+                        GatewayDispatchData::VoiceServerUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::WebhooksUpdate => {
+                        GatewayDispatchData::WebhooksUpdate(dispatch.decode()?)
                     }
                     _ => GatewayDispatchData::Raw(dispatch),
                 };
@@ -338,6 +554,44 @@ mod tests {
         assert!(matches!(
             dispatch.data(),
             GatewayDispatchData::Raw(raw) if raw.raw().get() == r#"{"value":1}"#
+        ));
+    }
+
+    #[test]
+    fn typed_dispatch_decodes_new_payloads() {
+        fn decode(name: &str, json: &str) -> GatewayDispatchData {
+            let raw = RawGatewayEvent::Dispatch(Dispatch::new(
+                name,
+                42,
+                RawValue::from_string(json.into()).unwrap(),
+            ));
+            let GatewayEvent::Dispatch(dispatch) = raw.into_typed().unwrap() else {
+                panic!("expected a dispatch");
+            };
+            assert_eq!(dispatch.name(), name);
+            assert_eq!(dispatch.sequence(), 42);
+            dispatch.data
+        }
+
+        assert!(matches!(
+            decode("THREAD_DELETE", r#"{"id":"2","type":11,"guild_id":"3","parent_id":"4"}"#),
+            GatewayDispatchData::ThreadDelete(thread) if thread.parent_id.is_some()
+        ));
+        assert!(matches!(
+            decode("MESSAGE_DELETE_BULK", r#"{"ids":["1","2"],"channel_id":"3"}"#),
+            GatewayDispatchData::MessageDeleteBulk(event) if event.ids.len() == 2 && event.guild_id.is_none()
+        ));
+        assert!(matches!(
+            decode("PRESENCE_UPDATE", r#"{"user":{"id":"1"},"guild_id":"2","status":"online","activities":[],"client_status":{"web":"online"}}"#),
+            GatewayDispatchData::PresenceUpdate(event) if event.user.username.is_none() && event.client_status.web.is_some()
+        ));
+        assert!(matches!(
+            decode("GUILD_MEMBER_UPDATE", r#"{"guild_id":"2","user":{"id":"1","username":"u","discriminator":"0","global_name":null,"avatar":null},"roles":["3"],"nick":"n"}"#),
+            GatewayDispatchData::GuildMemberUpdate(event) if event.member.nick.as_deref() == Some("n") && event.member.roles.len() == 1
+        ));
+        assert!(matches!(
+            decode("AUTO_MODERATION_RULE_CREATE", r#"{"id":"1"}"#),
+            GatewayDispatchData::Raw(_)
         ));
     }
 }
