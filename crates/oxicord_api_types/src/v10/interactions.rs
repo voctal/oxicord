@@ -15,7 +15,11 @@ use crate::v10::{
     },
     components::{ApiComponent, ComponentType},
     embeds::ApiEmbed,
+    entitlement::ApiEntitlement,
     guild::{ApiGuildMember, ApiPartialGuildMember, GuildFeature},
+    permissions::Permissions,
+    poll::RestPoll,
+    role::ApiRole,
     user::ApiUser,
 };
 
@@ -60,20 +64,18 @@ pub struct ApiInteraction {
     pub version: u8,
     /// For components or modals triggered by components, the message they were attached to.
     pub message: Option<Box<ApiMessage>>,
-    // TODO: needs `permissions.rs`
-    // /// Bitwise set of permissions the app has in the source location of the interaction.
-    // ///
-    // /// `app_permissions` includes `ATTACH_FILES | EMBED_LINKS | MENTION_EVERYONE` permissions for (G)DMs with other users, and additionally includes `USE_EXTERNAL_EMOJIS` for DMs with the app's bot user.
-    // pub app_permissions: Permissions,
+    /// Bitwise set of permissions the app has in the source location of the interaction.
+    ///
+    /// `app_permissions` includes `ATTACH_FILES | EMBED_LINKS | MENTION_EVERYONE` permissions for (G)DMs with other users, and additionally includes `USE_EXTERNAL_EMOJIS` for DMs with the app's bot user.
+    pub app_permissions: Permissions,
     /// Selected [language](https://docs.discord.com/developers/reference#locales) of the invoking user.
     ///
     /// This is available on all interaction types except PING.
     pub locale: Option<String>,
     /// [Guild's preferred locale](https://docs.discord.com/developers/resources/guild#guild-object), if invoked in a guild.
     pub guild_locale: Option<String>,
-    // TODO: needs `entitlement.rs`
-    // /// For [monetized apps](https://docs.discord.com/developers/monetization/overview), any entitlements for the invoking user, representing access to premium [SKUs](https://docs.discord.com/developers/resources/sku).
-    // pub entitlements: Vec<ApiEntitlement>,
+    /// For [monetized apps](https://docs.discord.com/developers/monetization/overview), any entitlements for the invoking user, representing access to premium [SKUs](https://docs.discord.com/developers/resources/sku).
+    pub entitlements: Vec<ApiEntitlement>,
     /// Mapping of installation contexts that the interaction was authorized for to related user or guild IDs. See [Authorizing Integration Owners Object](https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-object-authorizing-integration-owners-object) for details.
     pub authorizing_integration_owners: ApiAuthorizingIntegrationOwners,
     /// Context where the interaction was triggered from.
@@ -604,9 +606,8 @@ pub struct ApiResolvedData {
     ///
     /// Partial `Member` objects are missing `user`, `deaf` and `mute` fields.
     pub members: Option<HashMap<UserId, ApiPartialGuildMember>>,
-    // TODO: needs `role.rs`
-    // /// IDs and Role objects.
-    // pub roles: Option<HashMap<RoleId, ApiRole>>,
+    /// IDs and Role objects.
+    pub roles: Option<HashMap<RoleId, ApiRole>>,
     /// IDs and partial Channel objects.
     ///
     /// Partial `Channel` objects only have `id`, `name`, `type`, `permissions`, `app_permissions`, `last_message_id`, `last_pin_timestamp`, `nsfw`, `parent_id`, `guild_id`, `flags`, `rate_limit_per_user`, `topic` and `position` fields. Threads will also have the `thread_metadata` field.
@@ -649,14 +650,9 @@ pub struct ApiApplicationCommand {
     ///
     /// `options` can only be set for application commands of type `CHAT_INPUT`.
     pub options: Option<Vec<ApiApplicationCommandOption>>,
-    // TODO: needs `permissions.rs`
-    // /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
-    // #[nullable]
-    // pub default_member_permissions: Option<Permissions>,
-    /// **Deprecated (use `contexts` instead)**; Indicates whether the command is available in DMs with the app, only for globally-scoped commands. By default, commands are visible.
-    pub dm_permission: Option<bool>,
-    /// Not recommended for use as field will soon be deprecated. Indicates whether the command is enabled by default when the app is added to a guild, defaults to `true`.
-    pub default_permission: Option<bool>,
+    /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
+    #[nullable]
+    pub default_member_permissions: Option<Permissions>,
     /// Indicates whether the command is [age-restricted](https://docs.discord.com/developers/interactions/application-commands#age-restricted-commands), defaults to `false`.
     pub nsfw: Option<bool>,
     /// [Installation contexts](https://docs.discord.com/developers/resources/application#installation-context) where the command is available, only for globally-scoped commands. Defaults to your app's [configured contexts](https://docs.discord.com/developers/resources/application#setting-supported-installation-contexts).
@@ -1044,9 +1040,8 @@ pub struct RestInteractionResponseMessage {
     ///
     /// See [Uploading Files](https://docs.discord.com/developers/reference#uploading-files) for details.
     pub attachments: Option<Vec<RestAttachment>>,
-    // TODO: needs `poll.rs`
-    // /// Details about the poll.
-    // pub poll: Option<RestPoll>,
+    /// Details about the poll.
+    pub poll: Option<RestPoll>,
 }
 
 /// The suggested choices of an autocomplete response.
@@ -1072,10 +1067,6 @@ pub struct RestInteractionResponseModal {
     /// Between 1 and 5 (inclusive) components that make up the modal.
     pub components: Vec<ApiComponent>,
 }
-
-// TODO: needs `webhook.rs`
-// The original response and the followup messages of an interaction use the webhook routes:
-// `GetOriginalWebhookMessage`, `UpdateOriginalWebhookMessage`, `ExecuteWebhook`...
 
 /// Query string of [`Route::ListApplicationCommands`](crate::v10::routes::Route::ListApplicationCommands).
 ///
@@ -1103,13 +1094,8 @@ pub struct RestCreateApplicationCommandBody {
     pub description_localizations: Option<LocalizationMap>,
     /// Parameters for the command, max of 25. Only for `CHAT_INPUT` commands.
     pub options: Option<Vec<ApiApplicationCommandOption>>,
-    // TODO: needs `permissions.rs`
-    // /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
-    // pub default_member_permissions: Option<Permissions>,
-    /// **Deprecated (use `contexts` instead)**; Indicates whether the command is available in DMs with the app, only for globally-scoped commands. By default, commands are visible.
-    pub dm_permission: Option<bool>,
-    /// Replaced by `default_member_permissions` and will be deprecated in the future. Indicates whether the command is enabled by default when the app is added to a guild. Defaults to `true`.
-    pub default_permission: Option<bool>,
+    /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
+    pub default_member_permissions: Option<Permissions>,
     /// [Installation context(s)](https://docs.discord.com/developers/resources/application#installation-context) where the command is available.
     pub integration_types: Option<Vec<ApplicationIntegrationType>>,
     /// [Interaction context(s)](https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-object-interaction-context-types) where the command can be used.
@@ -1139,13 +1125,8 @@ pub struct RestUpdateApplicationCommandBody {
     pub description_localizations: Option<Option<LocalizationMap>>,
     /// Parameters for the command, max of 25. Only for `CHAT_INPUT` commands.
     pub options: Option<Vec<ApiApplicationCommandOption>>,
-    // TODO: needs `permissions.rs`
-    // /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
-    // pub default_member_permissions: Option<Option<Permissions>>,
-    /// **Deprecated (use `contexts` instead)**; Indicates whether the command is available in DMs with the app, only for globally-scoped commands. By default, commands are visible.
-    pub dm_permission: Option<Option<bool>>,
-    /// Replaced by `default_member_permissions` and will be deprecated in the future. Indicates whether the command is enabled by default when the app is added to a guild. Defaults to `true`.
-    pub default_permission: Option<bool>,
+    /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
+    pub default_member_permissions: Option<Option<Permissions>>,
     /// [Installation context(s)](https://docs.discord.com/developers/resources/application#installation-context) where the command is available.
     pub integration_types: Option<Vec<ApplicationIntegrationType>>,
     /// [Interaction context(s)](https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-object-interaction-context-types) where the command can be used.
@@ -1187,11 +1168,8 @@ pub struct RestCreateGuildApplicationCommandBody {
     pub description_localizations: Option<LocalizationMap>,
     /// Parameters for the command, max of 25. Only for `CHAT_INPUT` commands.
     pub options: Option<Vec<ApiApplicationCommandOption>>,
-    // TODO: needs `permissions.rs`
-    // /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
-    // pub default_member_permissions: Option<Permissions>,
-    /// Replaced by `default_member_permissions` and will be deprecated in the future. Indicates whether the command is enabled by default when the app is added to a guild. Defaults to `true`.
-    pub default_permission: Option<bool>,
+    /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
+    pub default_member_permissions: Option<Permissions>,
     /// Type of command, defaults `1` if not set.
     #[serde(rename = "type")]
     pub kind: Option<ApplicationCommandType>,
@@ -1215,11 +1193,8 @@ pub struct RestUpdateGuildApplicationCommandBody {
     pub description_localizations: Option<Option<LocalizationMap>>,
     /// Parameters for the command, max of 25. Only for `CHAT_INPUT` commands.
     pub options: Option<Vec<ApiApplicationCommandOption>>,
-    // TODO: needs `permissions.rs`
-    // /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
-    // pub default_member_permissions: Option<Option<Permissions>>,
-    /// Replaced by `default_member_permissions` and will be deprecated in the future. Indicates whether the command is enabled by default when the app is added to a guild. Defaults to `true`.
-    pub default_permission: Option<bool>,
+    /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
+    pub default_member_permissions: Option<Option<Permissions>>,
     /// Indicates whether the command is [age-restricted](https://docs.discord.com/developers/interactions/application-commands#age-restricted-commands).
     pub nsfw: Option<bool>,
 }
@@ -1242,13 +1217,8 @@ pub struct RestBulkSetGuildApplicationCommandsItem {
     pub description_localizations: Option<LocalizationMap>,
     /// Parameters for the command.
     pub options: Option<Vec<ApiApplicationCommandOption>>,
-    // TODO: needs `permissions.rs`
-    // /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
-    // pub default_member_permissions: Option<Permissions>,
-    /// **Deprecated (use `contexts` instead)**; Indicates whether the command is available in DMs with the app, only for globally-scoped commands. By default, commands are visible.
-    pub dm_permission: Option<bool>,
-    /// Replaced by `default_member_permissions` and will be deprecated in the future. Indicates whether the command is enabled by default when the app is added to a guild. Defaults to `true`.
-    pub default_permission: Option<bool>,
+    /// Set of [permissions](https://docs.discord.com/developers/topics/permissions) represented as a bit set.
+    pub default_member_permissions: Option<Permissions>,
     /// [Installation context(s)](https://docs.discord.com/developers/resources/application#installation-context) where the command is available, defaults to `GUILD_INSTALL` (`[0]`).
     pub integration_types: Option<Vec<ApplicationIntegrationType>>,
     /// [Interaction context(s)](https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-object-interaction-context-types) where the command can be used, defaults to all contexts `[0,1,2]`.
@@ -1284,6 +1254,8 @@ mod tests {
             "data": data,
             "token": "token",
             "version": 1,
+            "app_permissions": "3072",
+            "entitlements": [],
             "authorizing_integration_owners": { "0": "0", "1": "3" },
             "context": 1,
             "attachment_size_limit": 10

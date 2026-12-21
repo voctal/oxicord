@@ -40,3 +40,27 @@ pub(crate) mod stringified_option {
             .transpose()
     }
 }
+
+/// For the keys whose value is always `null`, and whose presence means `true`,
+/// like the role tags.
+///
+/// Use with `#[serde(default, with = "crate::serde_utils::present_null", skip_serializing_if = "crate::serde_utils::is_false")]`.
+pub(crate) mod present_null {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub(crate) fn serialize<S: Serializer>(_: &bool, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_none()
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<bool, D::Error> {
+        // The key is present (this function is only called then), whatever its value is.
+        serde::de::IgnoredAny::deserialize(deserializer).map(|_| true)
+    }
+}
+
+/// Used in serde using skip_serializing_if = "crate::serde_utils::is_false"
+pub(crate) fn is_false(value: &bool) -> bool {
+    !*value
+}

@@ -1219,6 +1219,8 @@ mod events_tests {
                 "verification_level":0,
                 "default_message_notifications":0,
                 "explicit_content_filter":0,
+                "roles":[],
+                "emojis":[],
                 "features":[],
                 "mfa_level":0,
                 "system_channel_flags":0,
