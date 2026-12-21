@@ -1,5 +1,5 @@
-use super::builder::HyperClient;
 pub use super::builder::RestBuilder;
+use crate::transport::Transport;
 
 use crate::RateLimitData;
 use crate::RateLimitScope;
@@ -10,19 +10,16 @@ use crate::ratelimit::BURST_MAJOR_ID_KEY;
 use crate::routing::Request;
 
 use bytes::Bytes;
-use http_body_util::BodyExt;
-use http_body_util::Full;
 use hyper::header::HeaderName;
 use hyper::{HeaderMap, Method};
 use serde::de::DeserializeOwned;
 use std::time::Duration;
 use tokio::sync::broadcast;
-use tokio::time::timeout;
 use urlencoding::encode;
 
 /// A Discord REST client.
 pub struct Rest {
-    pub(crate) client: HyperClient,
+    pub(crate) transport: Transport,
     pub(crate) auth: Option<String>,
     pub(crate) user_agent: String,
     #[allow(unused)]
@@ -37,6 +34,11 @@ pub struct Rest {
 }
 
 impl Rest {
+    /// Creates a fluent request builder.
+    pub fn request(&self) -> super::RequestFactory<'_> {
+        super::RequestFactory::new(self)
+    }
+
     /// Creates a client authenticated as a bot (`Authorization: Bot <token>`).
     pub fn new(token: impl Into<String>) -> Self {
         RestBuilder::default().token(token).build()
@@ -133,7 +135,13 @@ impl Rest {
             builder = builder.header("X-Audit-Log-Reason", encode(reason).into_owned());
         }
 
-        let body_bytes = if let Some(body) = &req.body {
+        let body_bytes = if let Some(form) = &req.multipart {
+            let (content_type, body) = form
+                .encode(req.body.as_ref())
+                .map_err(RestError::Multipart)?;
+            builder = builder.header("Content-Type", content_type);
+            body
+        } else if let Some(body) = &req.body {
             builder = builder.header("Content-Type", "application/json");
             body.clone()
         } else if matches!(req.method, Method::POST | Method::PATCH | Method::PUT) {
@@ -143,35 +151,15 @@ impl Rest {
             Bytes::new()
         };
 
-        let hyper_req = builder
-            .body(Full::new(body_bytes))
-            .map_err(RestError::Build)?;
+        let http_req = builder.body(body_bytes).map_err(RestError::Build)?;
 
         tracing::debug!(method = %req.method, path = %req.path, "-> request");
 
-        let sent = timeout(self.timeout, self.client.request(hyper_req)).await;
-        let resp = match sent {
-            Ok(Ok(resp)) => resp,
-            Ok(Err(e)) => {
-                return Err(e.into());
-            }
-            Err(_) => {
-                return Err(RestError::Timeout);
-            }
-        };
+        let resp = self.transport.send(http_req, self.timeout).await?;
 
         let status = resp.status();
         let headers = resp.headers().clone();
-        let body_result = timeout(self.timeout, resp.into_body().collect()).await;
-        let response_bytes = match body_result {
-            Ok(Ok(collected)) => collected.to_bytes(),
-            Ok(Err(e)) => {
-                return Err(e.into());
-            }
-            Err(_) => {
-                return Err(RestError::Timeout);
-            }
-        };
+        let response_bytes = resp.into_body();
 
         let too_many_requests = (status == 429).then(|| parse_too_many_requests(&headers));
         // let info = ResponseInfo {
@@ -265,50 +253,6 @@ fn parse_too_many_requests(headers: &HeaderMap) -> TooManyRequests {
 /// + `execute` directly instead when one exists, for better bucket-inference accuracy (see
 /// `Request::raw` docs).
 impl Rest {
-    /// `GET path`, deserializing the JSON response into `T`.
-    pub async fn get<T: DeserializeOwned>(&self, path: impl Into<String>) -> Result<T, RestError> {
-        self.execute(Request::raw(Method::GET, path)).await
-    }
-
-    /// `DELETE path`, deserializing the JSON response into `T` (often `()` via
-    /// `serde_json::Value::Null` for endpoints that return 204 No Content).
-    pub async fn delete<T: DeserializeOwned>(
-        &self,
-        path: impl Into<String>,
-    ) -> Result<T, RestError> {
-        self.execute(Request::raw(Method::DELETE, path)).await
-    }
-
-    /// `POST path` with a JSON body, deserializing the response into `T`.
-    pub async fn post<T: DeserializeOwned>(
-        &self,
-        path: impl Into<String>,
-        body: &impl serde::Serialize,
-    ) -> Result<T, RestError> {
-        self.execute(Request::raw(Method::POST, path).json(body))
-            .await
-    }
-
-    /// `PATCH path` with a JSON body, deserializing the response into `T`.
-    pub async fn patch<T: DeserializeOwned>(
-        &self,
-        path: impl Into<String>,
-        body: &impl serde::Serialize,
-    ) -> Result<T, RestError> {
-        self.execute(Request::raw(Method::PATCH, path).json(body))
-            .await
-    }
-
-    /// `PUT path` with a JSON body, deserializing the response into `T`.
-    pub async fn put<T: DeserializeOwned>(
-        &self,
-        path: impl Into<String>,
-        body: &impl serde::Serialize,
-    ) -> Result<T, RestError> {
-        self.execute(Request::raw(Method::PUT, path).json(body))
-            .await
-    }
-
     /// Convenience for using a webhook without needing a bot token.
     pub async fn execute_webhook(
         &self,

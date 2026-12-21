@@ -5,6 +5,8 @@ use hyper::Method;
 use serde::Serialize;
 use urlencoding::encode;
 
+use crate::MultipartForm;
+
 /// A request's data to the Discord API.
 #[derive(Clone, Debug)]
 pub struct Request {
@@ -17,6 +19,8 @@ pub struct Request {
     /// `"global"` for routes with none, e.g. `/gateway`).
     pub major_param: String,
     pub body: Option<Bytes>,
+    /// When present, a JSON body is sent as the `payload_json` part.
+    pub multipart: Option<MultipartForm>,
     /// Set by [`Request::json`] if serialization failed.
     pub(crate) body_error: Option<Arc<serde_json::Error>>,
     pub audit_log_reason: Option<String>,
@@ -34,6 +38,7 @@ impl Request {
             route: route.into(),
             major_param: "global".to_string(),
             body: None,
+            multipart: None,
             body_error: None,
             audit_log_reason: None,
             query: Vec::new(),
@@ -79,11 +84,18 @@ impl Request {
 
     /// Attaches a JSON body. If serialization fails, the error is
     /// thrown by `Rest::execute`/`execute_raw` before sending.
-    pub fn json<T: Serialize>(mut self, body: &T) -> Self {
+    pub fn json<T: Serialize + ?Sized>(mut self, body: &T) -> Self {
+        self.body_error = None;
         match serde_json::to_vec(body) {
             Ok(bytes) => self.body = Some(Bytes::from(bytes)),
             Err(e) => self.body_error = Some(Arc::new(e)),
         }
+        self
+    }
+
+    /// Sends the form as multipart. If set, a JSON body becomes `payload_json`.
+    pub fn multipart(mut self, form: MultipartForm) -> Self {
+        self.multipart = Some(form);
         self
     }
 
