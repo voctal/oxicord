@@ -9,7 +9,10 @@ mod gateway;
 mod guild;
 mod interactions;
 mod invite;
+mod request;
 mod user;
+
+pub use request::{Handle, Noop, PendingRequest, ResponseHandler};
 
 /// Lightweight API methods wrapper.
 ///

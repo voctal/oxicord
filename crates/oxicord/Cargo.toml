@@ -16,6 +16,7 @@ oxicord_api_types = { workspace = true, features = ["gateway"] }
 oxicord_cache = { workspace = true, features = ["gateway"] }
 oxicord_snowflake.workspace = true
 thiserror.workspace = true
+serde.workspace = true
 bytes.workspace = true
 
 [dev-dependencies]
