@@ -40,6 +40,7 @@ impl CacheModels for BenchModels {
     type Message = ApiMessage;
 }
 
+// `cargo bench -p oxicord_cache --bench cache_scale -- 1000000 4`
 fn main() {
     let entries = std::env::args()
         .nth(1)

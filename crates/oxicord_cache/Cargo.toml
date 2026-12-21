@@ -7,11 +7,30 @@ license.workspace = true
 repository.workspace = true
 description.workspace = true
 edition.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+gateway = [
+    "oxicord_api_types/gateway",
+    "dep:oxicord_gateway",
+    "dep:serde",
+    "dep:serde_json",
+    "dep:thiserror",
+]
 
 [dependencies]
 dashmap = "6.2.1"
 oxicord_api_types.workspace = true
 oxicord_snowflake.workspace = true
+oxicord_gateway = { workspace = true, optional = true, default-features = false }
+serde = { workspace = true, features = ["derive"], optional = true }
+serde_json = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["macros", "rt"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread"] }
+
+[[bench]]
+name = "cache_scale"
+harness = false
