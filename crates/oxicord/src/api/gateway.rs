@@ -11,6 +11,6 @@ where
 {
     /// Fetches the gateway URL and session-start limits for the authenticated bot.
     pub async fn get_bot_gateway(&self) -> Result<ApiGatewayBotInfo, RestError> {
-        self.rest.get(Route::GetBotGateway).await
+        self.rest.request().get(Route::GetBotGateway).send().await
     }
 }

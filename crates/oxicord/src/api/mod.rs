@@ -8,6 +8,7 @@ mod channel;
 mod gateway;
 mod guild;
 mod interactions;
+mod invite;
 mod user;
 
 /// Lightweight API methods wrapper.
