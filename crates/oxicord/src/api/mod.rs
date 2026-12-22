@@ -4,13 +4,19 @@ use oxicord_cache::{Cache, CacheBackend, CacheModels, DefaultCacheModels, InMemo
 use oxicord_rest::Rest;
 use thiserror::Error;
 
+mod application;
 mod channel;
+mod emoji;
+mod entitlement;
 mod gateway;
 mod guild;
 mod interactions;
 mod invite;
+mod poll;
 mod request;
+mod sticker;
 mod user;
+mod webhook;
 
 pub use request::{Handle, Noop, PendingRequest, ResponseHandler};
 
