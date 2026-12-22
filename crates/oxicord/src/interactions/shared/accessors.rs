@@ -77,6 +77,7 @@ macro_rules! command_accessors {
 
 command_accessors!(SlashContext);
 command_accessors!(AutocompleteContext);
+command_accessors!(ContextMenuContext);
 context_accessors!(MessageComponentContext);
 context_accessors!(ModalSubmitContext);
 context_accessors!(ContextMenuContext);

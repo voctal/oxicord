@@ -1,4 +1,9 @@
 use super::*;
+use oxicord_api_types::v10::interactions::{
+    ApiInteractionCallbackResponse, RestCreateInteractionResponseQuery,
+    RestInteractionResponseModal,
+};
+use oxicord_rest::RestError;
 
 macro_rules! activity_response {
     ($context:ident) => {
@@ -203,6 +208,180 @@ macro_rules! component_responses {
 
 component_responses!(MessageComponentContext);
 component_responses!(ModalSubmitContext);
+
+macro_rules! command_responses {
+    ($context:ident) => {
+        impl<'a, B, M> $context<'a, B, M>
+        where
+            M: CacheModels,
+            B: CacheBackend<M>,
+        {
+            /// Sends the initial reply.
+            pub async fn reply(
+                &self,
+                message: RestInteractionResponseMessage,
+            ) -> Result<(), InteractionResponseError> {
+                self.claim_initial_response()?;
+
+                let body = RestCreateInteractionResponseBody::new(
+                    InteractionResponseType::ChannelMessageWithSource,
+                )
+                .data(message);
+                self.api
+                    .create_interaction_response(self.interaction.id, &self.interaction.token, body)
+                    .await?;
+
+                Ok(())
+            }
+
+            /// Sends the initial reply.
+            pub async fn reply_with_response(
+                &self,
+                message: RestInteractionResponseMessage,
+            ) -> Result<Option<ApiInteractionCallbackResponse>, InteractionResponseError> {
+                self.claim_initial_response()?;
+
+                let body = RestCreateInteractionResponseBody::new(
+                    InteractionResponseType::ChannelMessageWithSource,
+                )
+                .data(message);
+                self.api
+                    .create_interaction_response(self.interaction.id, &self.interaction.token, body)
+                    .with_query(RestCreateInteractionResponseQuery::new().with_response(true))
+                    .await
+                    .map_err(Into::into)
+            }
+
+            /// Defers the command with a loading state. Use `edit_reply` to edit the deferred reply.
+            pub async fn defer_reply(
+                &self,
+                ephemeral: bool,
+            ) -> Result<(), InteractionResponseError> {
+                self.claim_initial_response()?;
+
+                let body = RestCreateInteractionResponseBody::new(
+                    InteractionResponseType::DeferredChannelMessageWithSource,
+                )
+                .data(RestInteractionResponseMessage::new().ephemeral(ephemeral));
+                self.api
+                    .create_interaction_response(self.interaction.id, &self.interaction.token, body)
+                    .await?;
+
+                Ok(())
+            }
+
+            /// Opens a modal as the initial response.
+            pub async fn show_modal(
+                &self,
+                modal: impl Into<RestInteractionResponseModal>,
+            ) -> Result<(), InteractionResponseError> {
+                self.claim_initial_response()?;
+
+                let body = RestCreateInteractionResponseBody::new(InteractionResponseType::Modal)
+                    .data(modal.into());
+                self.api
+                    .create_interaction_response(self.interaction.id, &self.interaction.token, body)
+                    .await?;
+
+                Ok(())
+            }
+
+            /// Fetches the original reply.
+            pub async fn fetch_reply(&self) -> Result<ApiMessage, RestError> {
+                self.api
+                    .get_original_interaction_response(
+                        self.interaction.application_id,
+                        &self.interaction.token,
+                    )
+                    .await
+            }
+
+            /// Edits the original reply (including a deferred reply).
+            pub async fn edit_reply(
+                &self,
+                body: RestUpdateWebhookMessageBody,
+            ) -> Result<ApiMessage, RestError> {
+                self.api
+                    .update_original_interaction_response(
+                        self.interaction.application_id,
+                        &self.interaction.token,
+                        body,
+                    )
+                    .await
+            }
+
+            /// Deletes the original reply.
+            pub async fn delete_reply(&self) -> Result<(), RestError> {
+                self.api
+                    .delete_original_interaction_response(
+                        self.interaction.application_id,
+                        &self.interaction.token,
+                    )
+                    .await
+            }
+
+            /// Sends an additional message after the initial response.
+            pub async fn follow_up(
+                &self,
+                message: RestInteractionResponseMessage,
+            ) -> Result<ApiMessage, RestError> {
+                self.api
+                    .create_interaction_followup(
+                        self.interaction.application_id,
+                        &self.interaction.token,
+                        message,
+                    )
+                    .await
+            }
+
+            /// Fetches a follow-up message by ID.
+            pub async fn fetch_follow_up(&self, id: MessageId) -> Result<ApiMessage, RestError> {
+                self.api
+                    .get_interaction_followup(
+                        self.interaction.application_id,
+                        &self.interaction.token,
+                        id,
+                    )
+                    .await
+            }
+
+            /// Edits a follow-up message by ID.
+            pub async fn edit_follow_up(
+                &self,
+                id: MessageId,
+                body: RestUpdateWebhookMessageBody,
+            ) -> Result<ApiMessage, RestError> {
+                self.api
+                    .update_interaction_followup(
+                        self.interaction.application_id,
+                        &self.interaction.token,
+                        id,
+                        body,
+                    )
+                    .await
+            }
+
+            /// Deletes a follow-up message by ID.
+            pub async fn delete_follow_up(&self, id: MessageId) -> Result<(), RestError> {
+                self.api
+                    .delete_interaction_followup(
+                        self.interaction.application_id,
+                        &self.interaction.token,
+                        id,
+                    )
+                    .await
+            }
+
+            /// Defers the initial reply with a loading state.
+            pub async fn defer(&self, ephemeral: bool) -> Result<(), InteractionResponseError> {
+                self.defer_reply(ephemeral).await
+            }
+        }
+    };
+}
+
+command_responses!(SlashContext);
+command_responses!(ContextMenuContext);
 
 #[cfg(test)]
 mod response_tests {
