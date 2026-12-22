@@ -6,6 +6,8 @@ use std::{
     time::Duration,
 };
 
+use tokio::sync::mpsc;
+
 use crate::{ShardId, ShardSender};
 
 /// Where a shard is in its lifecycle.
@@ -78,12 +80,20 @@ impl ShardInfo {
 /// A cheap, clonable handle to a running shard.
 #[derive(Clone, Debug)]
 pub struct ShardHandle {
-    id: ShardId,
-    info: Arc<ShardInfo>,
-    sender: ShardSender,
+    pub(super) id: ShardId,
+    pub(super) info: Arc<ShardInfo>,
+    pub(super) sender: ShardSender,
 }
 
 impl ShardHandle {
+    pub(crate) fn channel(id: ShardId, capacity: usize) -> (Self, mpsc::Receiver<String>) {
+        let (tx, rx) = mpsc::channel(capacity);
+        (
+            Self::new(id, Arc::new(ShardInfo::new()), ShardSender::new(tx)),
+            rx,
+        )
+    }
+
     pub(crate) fn new(id: ShardId, info: Arc<ShardInfo>, sender: ShardSender) -> Self {
         Self { id, info, sender }
     }

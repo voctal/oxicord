@@ -70,7 +70,7 @@ pub struct Shard {
     heartbeat: Heartbeat,
     ratelimiter: CommandRatelimiter,
 
-    commands_tx: mpsc::Sender<String>,
+    commands_tx: ShardSender,
     commands_rx: mpsc::Receiver<String>,
     identify: Option<BoxFuture<'static, Result<(), BoxError>>>,
     hello_deadline: Option<Instant>,
@@ -84,12 +84,21 @@ pub struct Shard {
 impl Shard {
     /// Create a new shard.
     pub fn new(id: ShardId, config: Arc<GatewayConfig>) -> Self {
-        let (commands_tx, commands_rx) = mpsc::channel(config.command_buffer);
+        let (handle, commands_rx) = ShardHandle::channel(id, config.command_buffer);
+        Self::from_handle(config, handle, commands_rx)
+    }
+
+    pub(crate) fn from_handle(
+        config: Arc<GatewayConfig>,
+        handle: ShardHandle,
+        commands_rx: mpsc::Receiver<String>,
+    ) -> Self {
+        let ShardHandle { id, info, sender } = handle;
 
         Self {
             id,
             config,
-            info: Arc::new(ShardInfo::new()),
+            info,
             state: ShardState::Disconnected,
             session: None,
             last_sequence: None,
@@ -98,7 +107,7 @@ impl Shard {
             buffer: Vec::with_capacity(16 * 1024),
             heartbeat: Heartbeat::new(),
             ratelimiter: CommandRatelimiter::new(Duration::from_secs(41)),
-            commands_tx,
+            commands_tx: sender,
             commands_rx,
             identify: None,
             hello_deadline: None,
@@ -126,7 +135,7 @@ impl Shard {
 
     /// Get a clone of the shard sender.
     pub fn sender(&self) -> ShardSender {
-        ShardSender::new(self.commands_tx.clone())
+        self.commands_tx.clone()
     }
 
     /// Get an handle to this shard.

@@ -23,7 +23,8 @@ mod commands;
 
 enum GatewayState {
     Prepared {
-        shards: Vec<Shard>,
+        config: Arc<GatewayConfig>,
+        commands: Vec<mpsc::Receiver<String>>,
         tx: mpsc::Sender<RawGatewayItem>,
         shutdown_rx: watch::Receiver<Option<CloseMode>>,
     },
@@ -69,20 +70,21 @@ impl Gateway {
         let total_shards = config.total_shards;
         let event_filter = config.event_filter;
         let request_timeout = config.request_timeout;
-        let mut pending_shards = Vec::with_capacity(config.shards.len());
         let mut handles = Vec::with_capacity(config.shards.len());
+        let mut commands = Vec::with_capacity(config.shards.len());
 
         for id in config.shard_ids() {
-            let shard = Shard::new(id, Arc::clone(&config));
-            handles.push(shard.handle());
-            pending_shards.push(shard);
+            let (handle, receiver) = ShardHandle::channel(id, config.command_buffer);
+            handles.push(handle);
+            commands.push(receiver);
         }
 
         Self {
             rx,
             pending: VecDeque::new(),
             state: GatewayState::Prepared {
-                shards: pending_shards,
+                config,
+                commands,
                 tx,
                 shutdown_rx,
             },
@@ -103,15 +105,17 @@ impl Gateway {
 
         let prepared = match std::mem::replace(&mut self.state, GatewayState::Started) {
             GatewayState::Prepared {
-                shards,
+                config,
+                commands,
                 tx,
                 shutdown_rx,
-            } => (shards, tx, shutdown_rx),
+            } => (config, commands, tx, shutdown_rx),
             GatewayState::Started => return Err(GatewayError::AlreadyStarted),
         };
-        let (shards, tx, shutdown_rx) = prepared;
+        let (config, commands, tx, shutdown_rx) = prepared;
 
-        for shard in shards {
+        for (handle, receiver) in self.handles.iter().cloned().zip(commands) {
+            let shard = Shard::from_handle(Arc::clone(&config), handle, receiver);
             self.tasks
                 .spawn(run_shard(shard, tx.clone(), shutdown_rx.clone()));
         }
@@ -219,6 +223,38 @@ fn into_typed_item((shard_id, event): RawGatewayItem) -> GatewayItem {
         shard_id,
         event.and_then(|event| event.into_typed().map_err(GatewayError::from)),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use oxicord_api_types::v10::gateway::GatewayIntents;
+
+    use crate::{GatewayBuilder, ShardState};
+
+    #[tokio::test]
+    async fn starting_preserves_existing_shard_handles() {
+        let mut gateway = GatewayBuilder::new("token", GatewayIntents::empty())
+            .shards(1..3, 4)
+            .build()
+            .unwrap();
+        let handles = gateway.shards().to_vec();
+        assert_eq!(handles.len(), 2);
+        assert!(
+            handles
+                .iter()
+                .all(|handle| handle.state() == ShardState::Disconnected)
+        );
+
+        gateway.start().unwrap();
+        // The runners share the same state and command channels as the original handles.
+        assert!(handles.iter().all(|handle| !handle.sender().is_closed()));
+        assert!(matches!(
+            gateway.start(),
+            Err(crate::GatewayError::AlreadyStarted)
+        ));
+        gateway.shutdown(crate::CloseMode::default()).await;
+        assert!(handles.iter().all(|handle| handle.sender().is_closed()));
+    }
 }
 
 async fn run_shard(
