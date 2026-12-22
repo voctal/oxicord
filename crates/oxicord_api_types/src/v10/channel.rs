@@ -1072,6 +1072,15 @@ pub struct RestAllowedMentions {
     pub replied_user: Option<bool>,
 }
 
+impl RestAllowedMentions {
+    /// No mentions allowed.
+    ///
+    /// Helper. Equivalents of `RestAllowedMentions::new().parse(Vec::new())`.
+    pub fn none() -> Self {
+        RestAllowedMentions::new().parse(Vec::<AllowedMentionType>::new())
+    }
+}
+
 /// The message to reply to or to forward.
 ///
 /// See <https://docs.discord.com/developers/resources/message#message-reference-structure>
