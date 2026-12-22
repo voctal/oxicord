@@ -1044,6 +1044,41 @@ pub struct RestInteractionResponseMessage {
     pub poll: Option<RestPoll>,
 }
 
+impl RestInteractionResponseMessage {
+    /// Set or unset the ephemeral flag.
+    ///
+    /// Helper. Equivalents to `.flags(MessageFlags::EPHEMERAL)`.
+    pub fn ephemeral(mut self, ephemeral: bool) -> Self {
+        let mut flags = self.flags.unwrap_or(MessageFlags::empty());
+        flags.set(MessageFlags::EPHEMERAL, ephemeral);
+
+        if flags.is_empty() {
+            self.flags = None;
+        } else {
+            self.flags = Some(flags);
+        }
+
+        self
+    }
+
+    /// Helper. Equivalents to `.allowed_mentions(RestAllowedMentions::none())`.
+    pub fn disallow_mentions(mut self) -> Self {
+        self.allowed_mentions = Some(RestAllowedMentions::none());
+        self
+    }
+
+    /// Set the components v2.
+    ///
+    /// Helper. Equivalents to `.flags(MessageFlags::IS_COMPONENTS_V2).components(...)`.
+    pub fn components_v2(mut self, components: Vec<impl Into<ApiComponent>>) -> Self {
+        self.flags
+            .get_or_insert(MessageFlags::empty())
+            .insert(MessageFlags::IS_COMPONENTS_V2);
+        self.components = Some(components.into_iter().map(|c| c.into()).collect());
+        self
+    }
+}
+
 /// The suggested choices of an autocomplete response.
 ///
 /// See <https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-response-object-autocomplete>
