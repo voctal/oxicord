@@ -1842,6 +1842,25 @@ pub struct RestCreateMessageBody {
     pub shared_client_theme: Option<ApiSharedClientTheme>,
 }
 
+impl RestCreateMessageBody {
+    /// Helper. Equivalents to `.allowed_mentions(RestAllowedMentions::none())`.
+    pub fn disallow_mentions(mut self) -> Self {
+        self.allowed_mentions = Some(RestAllowedMentions::none());
+        self
+    }
+
+    /// Set the components v2.
+    ///
+    /// Helper. Equivalents to `.flags(MessageFlags::IS_COMPONENTS_V2).components(...)`.
+    pub fn components_v2(mut self, components: Vec<impl Into<ApiComponent>>) -> Self {
+        self.flags
+            .get_or_insert(MessageFlags::empty())
+            .insert(MessageFlags::IS_COMPONENTS_V2);
+        self.components = Some(components.into_iter().map(|c| c.into()).collect());
+        self
+    }
+}
+
 /// Query string of [`Route::ListMessageReactionsByEmoji`](crate::v10::routes::Route::ListMessageReactionsByEmoji), which returns a list of [`ApiUser`].
 ///
 /// See <https://docs.discord.com/developers/resources/message#get-reactions-query-string-params>
