@@ -1072,6 +1072,7 @@ dependencies = [
  "oxicord_rest",
  "oxicord_snowflake",
  "serde",
+ "serde_json",
  "thiserror",
  "tokio",
 ]
