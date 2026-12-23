@@ -4,7 +4,6 @@ use crate::api::PendingRequest;
 
 use super::Api;
 use oxicord_api_types::v10::{
-    channel::RestCreateMessageBody,
     routes::Route,
     webhook::{
         ApiWebhook, RestCreateWebhookBody, RestExecuteWebhookBody, RestExecuteWebhookQuery,
