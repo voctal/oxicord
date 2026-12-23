@@ -1,10 +1,14 @@
 //! Webhook API methods.
 
+use crate::api::PendingRequest;
+
 use super::Api;
 use oxicord_api_types::v10::{
+    channel::RestCreateMessageBody,
     routes::Route,
     webhook::{
-        ApiWebhook, RestCreateWebhookBody, RestUpdateWebhookBody, RestUpdateWebhookByTokenBody,
+        ApiWebhook, RestCreateWebhookBody, RestExecuteWebhookBody, RestExecuteWebhookQuery,
+        RestUpdateWebhookBody, RestUpdateWebhookByTokenBody,
     },
 };
 use oxicord_cache::{CacheBackend, CacheModels};
@@ -170,5 +174,27 @@ where
             .get(Route::GetGuildWebhooks { guild_id })
             .send()
             .await
+    }
+
+    /// Execute a webhook.
+    ///
+    /// `POST /webhooks/{webhook_id}/{webhook_token}`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/webhook#execute-webhook>
+    pub fn execute_webhook<'a>(
+        &'a self,
+        webhook_id: WebhookId,
+        webhook_token: &'a str,
+        body: RestExecuteWebhookBody,
+    ) -> PendingRequest<'a, RestExecuteWebhookQuery, ()> {
+        PendingRequest::new(
+            self.rest
+                .request()
+                .post(Route::ExecuteWebhook {
+                    webhook_id,
+                    webhook_token,
+                })
+                .json(&body),
+        )
     }
 }
