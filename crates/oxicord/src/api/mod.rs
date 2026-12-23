@@ -23,7 +23,6 @@ pub use request::{Handle, Noop, PendingRequest, ResponseHandler};
 /// Lightweight API methods wrapper.
 ///
 /// Cloning an `Api` is cheap.
-#[derive(Clone)]
 pub struct Api<B = InMemoryBackend<DefaultCacheModels>, M = DefaultCacheModels>
 where
     M: CacheModels,
@@ -42,6 +41,19 @@ pub enum ApiError<E: std::error::Error + Send + Sync + 'static> {
     /// The configured cache failed to apply the result.
     #[error("failed to update the cache: {0}")]
     Cache(#[source] E),
+}
+
+impl<B, M> Clone for Api<B, M>
+where
+    M: CacheModels,
+    B: CacheBackend<M>,
+{
+    fn clone(&self) -> Self {
+        Self {
+            rest: Arc::clone(&self.rest),
+            cache: Arc::clone(&self.cache),
+        }
+    }
 }
 
 impl<B, M> Api<B, M>
