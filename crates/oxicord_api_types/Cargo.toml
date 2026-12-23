@@ -29,4 +29,5 @@ serde_repr.workspace = true
 serde_json.workspace = true
 bitflags = { workspace = true, features = ["serde"] }
 jiff.workspace = true
+urlencoding = "2.1.3"
 bytes = { workspace = true, optional = true }
