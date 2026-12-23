@@ -279,6 +279,7 @@ where
     }
 
     /// Create reaction.
+    /// Pass a Unicode emoji or a custom emoji as `name:id`. The path is encoded automatically.
     ///
     /// `PUT /channels/{channel_id}/messages/{message_id}/reactions/{emoji_name}/@me`
     ///
@@ -301,6 +302,7 @@ where
     }
 
     /// Delete own reaction.
+    /// Pass a Unicode emoji or a custom emoji as `name:id`. The path is encoded automatically.
     ///
     /// `DELETE /channels/{channel_id}/messages/{message_id}/reactions/{emoji_name}/@me`
     ///
@@ -343,6 +345,7 @@ where
     }
 
     /// Delete all reactions for emoji.
+    /// Pass a Unicode emoji or a custom emoji as `name:id`. The path is encoded automatically.
     ///
     /// `DELETE /channels/{channel_id}/messages/{message_id}/reactions/{emoji_name}`
     ///
@@ -365,6 +368,7 @@ where
     }
 
     /// Delete user reaction.
+    /// Pass a Unicode emoji or a custom emoji as `name:id`. The path is encoded automatically.
     ///
     /// `DELETE /channels/{channel_id}/messages/{message_id}/reactions/{emoji_name}/{user_id}`
     ///
@@ -389,6 +393,7 @@ where
     }
 
     /// Get reactions.
+    /// Pass a Unicode emoji or a custom emoji as `name:id`. The path is encoded automatically.
     ///
     /// `GET /channels/{channel_id}/messages/{message_id}/reactions/{emoji_name}`
     ///
