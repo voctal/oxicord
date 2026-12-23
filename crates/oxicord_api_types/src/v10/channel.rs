@@ -1904,6 +1904,28 @@ pub struct RestUpdateMessageBody {
     pub attachments: Option<Option<Vec<RestAttachment>>>,
 }
 
+impl RestUpdateMessageBody {
+    /// Helper. Equivalents to `.allowed_mentions(RestAllowedMentions::none())`.
+    pub fn disallow_mentions(mut self) -> Self {
+        self.allowed_mentions = Some(Some(RestAllowedMentions::none()));
+        self
+    }
+
+    /// Set the components v2.
+    ///
+    /// Helper. Equivalents to `.flags(MessageFlags::IS_COMPONENTS_V2).components(...)`.
+    pub fn components_v2(mut self, components: Vec<impl Into<ApiComponent>>) -> Self {
+        let mut flags = if let Some(Some(flags)) = self.flags {
+            flags
+        } else {
+            MessageFlags::empty()
+        };
+        flags.insert(MessageFlags::IS_COMPONENTS_V2);
+        self.flags = Some(Some(flags));
+        self.components(components)
+    }
+}
+
 /// Body of [`Route::BulkDeleteMessages`](crate::v10::routes::Route::BulkDeleteMessages).
 ///
 /// See <https://docs.discord.com/developers/resources/message#bulk-delete-messages-json-params>
