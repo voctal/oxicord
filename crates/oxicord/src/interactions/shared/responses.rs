@@ -5,6 +5,71 @@ use oxicord_api_types::v10::interactions::{
 };
 use oxicord_rest::RestError;
 
+// Closure variants of the methods. They return the future of the method they call.
+macro_rules! builder_responses {
+    ($context:ident) => {
+        impl<'a, B, M> $context<'a, B, M>
+        where
+            M: CacheModels,
+            B: CacheBackend<M>,
+        {
+            /// Like [`reply`](Self::reply), but builds the message with a closure.
+            ///
+            /// ```ignore
+            /// context.reply_with(|r| r.content("hello")).await?;
+            /// ```
+            pub fn reply_with<F>(
+                &self,
+                f: F,
+            ) -> impl Future<Output = Result<(), InteractionResponseError>>
+            where
+                F: FnOnce(RestInteractionResponseMessage) -> RestInteractionResponseMessage,
+            {
+                self.reply(f(RestInteractionResponseMessage::new()))
+            }
+
+            /// Like [`edit_reply`](Self::edit_reply), but builds the body with a closure.
+            pub fn edit_reply_with<F>(
+                &self,
+                f: F,
+            ) -> impl Future<Output = Result<ApiMessage, RestError>>
+            where
+                F: FnOnce(RestUpdateWebhookMessageBody) -> RestUpdateWebhookMessageBody,
+            {
+                self.edit_reply(f(RestUpdateWebhookMessageBody::new()))
+            }
+
+            /// Like [`follow_up`](Self::follow_up), but builds the message with a closure.
+            pub fn follow_up_with<F>(
+                &self,
+                f: F,
+            ) -> impl Future<Output = Result<ApiMessage, RestError>>
+            where
+                F: FnOnce(RestInteractionResponseMessage) -> RestInteractionResponseMessage,
+            {
+                self.follow_up(f(RestInteractionResponseMessage::new()))
+            }
+
+            /// Like [`edit_follow_up`](Self::edit_follow_up), but builds the body with a closure.
+            pub fn edit_follow_up_with<F>(
+                &self,
+                id: MessageId,
+                f: F,
+            ) -> impl Future<Output = Result<ApiMessage, RestError>>
+            where
+                F: FnOnce(RestUpdateWebhookMessageBody) -> RestUpdateWebhookMessageBody,
+            {
+                self.edit_follow_up(id, f(RestUpdateWebhookMessageBody::new()))
+            }
+        }
+    };
+}
+
+builder_responses!(SlashContext);
+builder_responses!(ContextMenuContext);
+builder_responses!(MessageComponentContext);
+builder_responses!(ModalSubmitContext);
+
 macro_rules! activity_response {
     ($context:ident) => {
         impl<'a, B, M> $context<'a, B, M>
@@ -109,6 +174,17 @@ macro_rules! component_responses {
                     .await?;
 
                 Ok(())
+            }
+
+            /// Like [`update`](Self::update), but builds the message with a closure.
+            pub fn update_with<F>(
+                &self,
+                f: F,
+            ) -> impl Future<Output = Result<(), InteractionResponseError>>
+            where
+                F: FnOnce(RestInteractionResponseMessage) -> RestInteractionResponseMessage,
+            {
+                self.update(f(RestInteractionResponseMessage::new()))
             }
 
             /// Fetches the original reply.
