@@ -1,3 +1,43 @@
+/// Implements `disallow_mentions` and `components_v2` on a message body.
+///
+/// Use `nullable` when the fields are `Option<Option<T>>`, like in the bodies editing a message.
+macro_rules! impl_message_helpers {
+    ($body:ident) => {
+        impl_message_helpers!(@impl $body, value => Some(value), flags => flags);
+    };
+    (nullable $body:ident) => {
+        impl_message_helpers!(@impl $body, value => Some(Some(value)), flags => flags.flatten());
+    };
+    // `wrap` turns a value into the type of its field, `unwrap` does the opposite for the flags.
+    (@impl $body:ident, $value:ident => $wrap:expr, $flags:ident => $unwrap:expr) => {
+        impl $body {
+            /// Helper. Equivalents to `.allowed_mentions(RestAllowedMentions::none())`.
+            pub fn disallow_mentions(mut self) -> Self {
+                let $value = crate::v10::channel::RestAllowedMentions::none();
+                self.allowed_mentions = $wrap;
+                self
+            }
+
+            /// Set the components v2.
+            ///
+            /// Helper. Equivalents to `.flags(MessageFlags::IS_COMPONENTS_V2).components(...)`,
+            /// keeping the other flags.
+            pub fn components_v2(
+                mut self,
+                components: Vec<impl Into<crate::v10::components::ApiComponent>>,
+            ) -> Self {
+                let $flags = self.flags;
+                let $value = $unwrap.unwrap_or(crate::v10::channel::MessageFlags::empty())
+                    | crate::v10::channel::MessageFlags::IS_COMPONENTS_V2;
+                self.flags = $wrap;
+                let $value = components.into_iter().map(Into::into).collect();
+                self.components = $wrap;
+                self
+            }
+        }
+    };
+}
+
 mod generated;
 
 pub mod application;

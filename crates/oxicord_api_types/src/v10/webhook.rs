@@ -173,6 +173,8 @@ pub struct RestExecuteWebhookBody {
     pub poll: Option<RestPoll>,
 }
 
+impl_message_helpers!(RestExecuteWebhookBody);
+
 /// Query string of [`Route::ExecuteSlackCompatibleWebhook`](crate::v10::routes::Route::ExecuteSlackCompatibleWebhook)
 /// and [`Route::ExecuteGithubCompatibleWebhook`](crate::v10::routes::Route::ExecuteGithubCompatibleWebhook).
 ///
@@ -243,3 +245,5 @@ pub struct RestUpdateWebhookMessageBody {
     /// A poll! Polls can only be added when editing a deferred interaction response.
     pub poll: Option<Option<RestPoll>>,
 }
+
+impl_message_helpers!(nullable RestUpdateWebhookMessageBody);

@@ -1842,24 +1842,7 @@ pub struct RestCreateMessageBody {
     pub shared_client_theme: Option<ApiSharedClientTheme>,
 }
 
-impl RestCreateMessageBody {
-    /// Helper. Equivalents to `.allowed_mentions(RestAllowedMentions::none())`.
-    pub fn disallow_mentions(mut self) -> Self {
-        self.allowed_mentions = Some(RestAllowedMentions::none());
-        self
-    }
-
-    /// Set the components v2.
-    ///
-    /// Helper. Equivalents to `.flags(MessageFlags::IS_COMPONENTS_V2).components(...)`.
-    pub fn components_v2(mut self, components: Vec<impl Into<ApiComponent>>) -> Self {
-        self.flags
-            .get_or_insert(MessageFlags::empty())
-            .insert(MessageFlags::IS_COMPONENTS_V2);
-        self.components = Some(components.into_iter().map(|c| c.into()).collect());
-        self
-    }
-}
+impl_message_helpers!(RestCreateMessageBody);
 
 /// Query string of [`Route::ListMessageReactionsByEmoji`](crate::v10::routes::Route::ListMessageReactionsByEmoji), which returns a list of [`ApiUser`].
 ///
@@ -1904,27 +1887,7 @@ pub struct RestUpdateMessageBody {
     pub attachments: Option<Option<Vec<RestAttachment>>>,
 }
 
-impl RestUpdateMessageBody {
-    /// Helper. Equivalents to `.allowed_mentions(RestAllowedMentions::none())`.
-    pub fn disallow_mentions(mut self) -> Self {
-        self.allowed_mentions = Some(Some(RestAllowedMentions::none()));
-        self
-    }
-
-    /// Set the components v2.
-    ///
-    /// Helper. Equivalents to `.flags(MessageFlags::IS_COMPONENTS_V2).components(...)`.
-    pub fn components_v2(mut self, components: Vec<impl Into<ApiComponent>>) -> Self {
-        let mut flags = if let Some(Some(flags)) = self.flags {
-            flags
-        } else {
-            MessageFlags::empty()
-        };
-        flags.insert(MessageFlags::IS_COMPONENTS_V2);
-        self.flags = Some(Some(flags));
-        self.components(components)
-    }
-}
+impl_message_helpers!(nullable RestUpdateMessageBody);
 
 /// Body of [`Route::BulkDeleteMessages`](crate::v10::routes::Route::BulkDeleteMessages).
 ///
