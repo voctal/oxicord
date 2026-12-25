@@ -42,6 +42,10 @@ Later:
 - `oxicord_pagination` - Pagination helper
 - `oxicord_framework` - Complex framework around Oxicord
 
+## Bots using Oxicord
+
+- [Orion Bot](https://github.com/orionhosting/orion-bot) - made by us!
+
 ## TODO
 
 - rustls
