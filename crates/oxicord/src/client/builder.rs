@@ -8,7 +8,10 @@ use oxicord_cache::{
 use oxicord_gateway::{Gateway, GatewayBuilder};
 use oxicord_rest::Rest;
 
-use crate::{Api, Client, ClientError};
+use crate::{
+    api::Api,
+    client::{Client, ClientError},
+};
 
 /// [`Client`] builder.
 pub struct ClientBuilder<B = InMemoryBackend<DefaultCacheModels>, M = DefaultCacheModels>

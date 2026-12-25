@@ -4,20 +4,25 @@ use oxicord_cache::{Cache, CacheBackend, CacheModels, DefaultCacheModels, InMemo
 use oxicord_rest::Rest;
 use thiserror::Error;
 
+mod application;
 mod channel;
+mod emoji;
+mod entitlement;
 mod gateway;
 mod guild;
 mod interactions;
 mod invite;
+mod poll;
 mod request;
+mod sticker;
 mod user;
+mod webhook;
 
 pub use request::{Handle, Noop, PendingRequest, ResponseHandler};
 
 /// Lightweight API methods wrapper.
 ///
 /// Cloning an `Api` is cheap.
-#[derive(Clone)]
 pub struct Api<B = InMemoryBackend<DefaultCacheModels>, M = DefaultCacheModels>
 where
     M: CacheModels,
@@ -36,6 +41,19 @@ pub enum ApiError<E: std::error::Error + Send + Sync + 'static> {
     /// The configured cache failed to apply the result.
     #[error("failed to update the cache: {0}")]
     Cache(#[source] E),
+}
+
+impl<B, M> Clone for Api<B, M>
+where
+    M: CacheModels,
+    B: CacheBackend<M>,
+{
+    fn clone(&self) -> Self {
+        Self {
+            rest: Arc::clone(&self.rest),
+            cache: Arc::clone(&self.cache),
+        }
+    }
 }
 
 impl<B, M> Api<B, M>

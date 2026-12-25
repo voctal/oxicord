@@ -1,10 +1,11 @@
 use std::{
-    collections::VecDeque,
     fmt,
     pin::Pin,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     task::{Context, Poll},
-    time::Duration,
 };
 
 use futures_util::Stream;
@@ -20,10 +21,17 @@ use crate::{
 };
 
 mod commands;
+mod handle;
+mod requests;
+
+pub use handle::GatewayHandle;
+use handle::Shared;
+use requests::Requests;
 
 enum GatewayState {
     Prepared {
-        shards: Vec<Shard>,
+        config: Arc<GatewayConfig>,
+        commands: Vec<mpsc::Receiver<String>>,
         tx: mpsc::Sender<RawGatewayItem>,
         shutdown_rx: watch::Receiver<Option<CloseMode>>,
     },
@@ -50,13 +58,9 @@ pub type RawGatewayItem = (ShardId, Result<RawGatewayEvent, GatewayError>);
 /// their connections properly.
 pub struct Gateway {
     rx: mpsc::Receiver<RawGatewayItem>,
-    pending: VecDeque<RawGatewayItem>,
     state: GatewayState,
-    handles: Vec<ShardHandle>,
-    total_shards: u32,
+    handle: GatewayHandle,
     event_filter: EventFilter,
-    request_timeout: Duration,
-    shutdown: watch::Sender<Option<CloseMode>>,
     tasks: JoinSet<()>,
 }
 
@@ -69,28 +73,34 @@ impl Gateway {
         let total_shards = config.total_shards;
         let event_filter = config.event_filter;
         let request_timeout = config.request_timeout;
-        let mut pending_shards = Vec::with_capacity(config.shards.len());
         let mut handles = Vec::with_capacity(config.shards.len());
+        let mut commands = Vec::with_capacity(config.shards.len());
 
         for id in config.shard_ids() {
-            let shard = Shard::new(id, Arc::clone(&config));
-            handles.push(shard.handle());
-            pending_shards.push(shard);
+            let (handle, receiver) = ShardHandle::channel(id, config.command_buffer);
+            handles.push(handle);
+            commands.push(receiver);
         }
+
+        let handle = GatewayHandle(Arc::new(Shared {
+            shards: handles.into(),
+            total_shards,
+            timeout: request_timeout,
+            started: AtomicBool::new(false),
+            shutdown,
+            requests: Arc::new(Requests::default()),
+        }));
 
         Self {
             rx,
-            pending: VecDeque::new(),
             state: GatewayState::Prepared {
-                shards: pending_shards,
+                config,
+                commands,
                 tx,
                 shutdown_rx,
             },
-            handles,
-            total_shards,
+            handle,
             event_filter,
-            request_timeout,
-            shutdown,
             tasks: JoinSet::new(),
         }
     }
@@ -103,17 +113,24 @@ impl Gateway {
 
         let prepared = match std::mem::replace(&mut self.state, GatewayState::Started) {
             GatewayState::Prepared {
-                shards,
+                config,
+                commands,
                 tx,
                 shutdown_rx,
-            } => (shards, tx, shutdown_rx),
+            } => (config, commands, tx, shutdown_rx),
             GatewayState::Started => return Err(GatewayError::AlreadyStarted),
         };
-        let (shards, tx, shutdown_rx) = prepared;
+        let (config, commands, tx, shutdown_rx) = prepared;
 
-        for shard in shards {
-            self.tasks
-                .spawn(run_shard(shard, tx.clone(), shutdown_rx.clone()));
+        self.handle.0.started.store(true, Ordering::Release);
+        for (handle, receiver) in self.handle.0.shards.iter().cloned().zip(commands) {
+            let shard = Shard::from_handle(Arc::clone(&config), handle, receiver);
+            self.tasks.spawn(run_shard(
+                shard,
+                tx.clone(),
+                shutdown_rx.clone(),
+                Arc::clone(&self.handle.0.requests),
+            ));
         }
 
         drop(tx);
@@ -125,7 +142,7 @@ impl Gateway {
     /// Returns `None` once every shard has stopped. Dispatches without a typed payload
     /// remain available as raw events.
     pub async fn next(&mut self) -> Option<GatewayItem> {
-        self.next_raw().await.map(|item| into_typed_item(item))
+        self.next_raw().await.map(into_typed_item)
     }
 
     /// Waits for the next undecoded event of any shard, or `None` once every shard stopped.
@@ -133,10 +150,7 @@ impl Gateway {
     /// Use this when you need to decode dispatch data into a custom type.
     pub async fn next_raw(&mut self) -> Option<RawGatewayItem> {
         loop {
-            let item = match self.pending.pop_front() {
-                Some(item) => item,
-                None => self.rx.recv().await?,
-            };
+            let item = self.rx.recv().await?;
             if self.event_is_visible(&item) {
                 return Some(item);
             }
@@ -145,24 +159,22 @@ impl Gateway {
 
     /// The shards run by this gateway.
     pub fn shards(&self) -> &[ShardHandle] {
-        &self.handles
+        self.handle.shards()
+    }
+
+    /// Returns a cloneable handle for commands and requests.
+    pub fn handle(&self) -> GatewayHandle {
+        self.handle.clone()
     }
 
     /// Get a shard by its id.
     pub fn shard(&self, id: ShardId) -> Option<&ShardHandle> {
-        self.handles.iter().find(|handle| handle.id() == id)
+        self.handle.shard(id)
     }
 
     /// The shard that receives the events of a guild, if this gateway runs it.
     pub fn shard_for_guild(&self, guild_id: GuildId) -> Option<&ShardHandle> {
-        self.shard(ShardId::for_guild(guild_id, self.total_shards))
-    }
-
-    fn ensure_started(&self) -> Result<(), GatewayError> {
-        match self.state {
-            GatewayState::Started => Ok(()),
-            GatewayState::Prepared { .. } => Err(GatewayError::NotStarted),
-        }
+        self.handle.shard_for_guild(guild_id)
     }
 
     fn event_is_visible(&self, item: &RawGatewayItem) -> bool {
@@ -175,15 +187,21 @@ impl Gateway {
 
     /// Closes every shard and waits for them to be done.
     pub async fn shutdown(mut self, mode: CloseMode) {
-        let _ = self.shutdown.send(Some(mode));
+        self.handle.stop(mode);
         while self.tasks.join_next().await.is_some() {}
+    }
+}
+
+impl Drop for Gateway {
+    fn drop(&mut self) {
+        self.handle.stop(CloseMode::default());
     }
 }
 
 impl fmt::Debug for Gateway {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Gateway")
-            .field("total_shards", &self.total_shards)
+            .field("total_shards", &self.handle.0.total_shards)
             .field("started", &matches!(self.state, GatewayState::Started))
             .finish_non_exhaustive()
     }
@@ -195,13 +213,6 @@ impl Stream for Gateway {
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         loop {
             let this = self.as_mut().get_mut();
-            if let Some(item) = this.pending.pop_front() {
-                if this.event_is_visible(&item) {
-                    return Poll::Ready(Some(into_typed_item(item)));
-                }
-                continue;
-            }
-
             match this.rx.poll_recv(cx) {
                 Poll::Ready(Some(item)) if this.event_is_visible(&item) => {
                     return Poll::Ready(Some(into_typed_item(item)));
@@ -225,6 +236,7 @@ async fn run_shard(
     mut shard: Shard,
     tx: mpsc::Sender<RawGatewayItem>,
     mut shutdown: watch::Receiver<Option<CloseMode>>,
+    requests: Arc<Requests>,
 ) {
     let id = shard.id();
 
@@ -235,6 +247,19 @@ async fn run_shard(
             item = shard.next_event() => item,
         };
         let fatal = matches!(&item, Err(e) if e.is_fatal());
+
+        // A matched response belongs to its request. Forward all other events
+        // without copying their payloads.
+        let item = match item {
+            Ok(RawGatewayEvent::Dispatch(dispatch)) => {
+                let Some(dispatch) = requests.dispatch(dispatch) else {
+                    continue;
+                };
+
+                Ok(RawGatewayEvent::Dispatch(dispatch))
+            }
+            item => item,
+        };
 
         tokio::select! {
             biased;
@@ -253,4 +278,36 @@ async fn run_shard(
 
     let mode = shutdown.borrow().unwrap_or_default();
     shard.close(mode).await;
+}
+
+#[cfg(test)]
+mod tests {
+    use oxicord_api_types::v10::gateway::GatewayIntents;
+
+    use crate::{GatewayBuilder, ShardState};
+
+    #[tokio::test]
+    async fn starting_preserves_existing_shard_handles() {
+        let mut gateway = GatewayBuilder::new("token", GatewayIntents::empty())
+            .shards(1..3, 4)
+            .build()
+            .unwrap();
+        let handles = gateway.shards().to_vec();
+        assert_eq!(handles.len(), 2);
+        assert!(
+            handles
+                .iter()
+                .all(|handle| handle.state() == ShardState::Disconnected)
+        );
+
+        gateway.start().unwrap();
+        // The runners share the same state and command channels as the original handles.
+        assert!(handles.iter().all(|handle| !handle.sender().is_closed()));
+        assert!(matches!(
+            gateway.start(),
+            Err(crate::GatewayError::AlreadyStarted)
+        ));
+        gateway.shutdown(crate::CloseMode::default()).await;
+        assert!(handles.iter().all(|handle| handle.sender().is_closed()));
+    }
 }

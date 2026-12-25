@@ -1044,6 +1044,26 @@ pub struct RestInteractionResponseMessage {
     pub poll: Option<RestPoll>,
 }
 
+impl RestInteractionResponseMessage {
+    /// Set or unset the ephemeral flag.
+    ///
+    /// Helper. Equivalents to `.flags(MessageFlags::EPHEMERAL)`.
+    pub fn ephemeral(mut self, ephemeral: bool) -> Self {
+        let mut flags = self.flags.unwrap_or(MessageFlags::empty());
+        flags.set(MessageFlags::EPHEMERAL, ephemeral);
+
+        if flags.is_empty() {
+            self.flags = None;
+        } else {
+            self.flags = Some(flags);
+        }
+
+        self
+    }
+}
+
+impl_message_helpers!(RestInteractionResponseMessage);
+
 /// The suggested choices of an autocomplete response.
 ///
 /// See <https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-response-object-autocomplete>
@@ -1177,6 +1197,21 @@ pub struct RestCreateGuildApplicationCommandBody {
     pub nsfw: Option<bool>,
 }
 
+impl From<RestCreateApplicationCommandBody> for RestCreateGuildApplicationCommandBody {
+    fn from(value: RestCreateApplicationCommandBody) -> Self {
+        Self {
+            name: value.name,
+            name_localizations: value.name_localizations,
+            description: value.description,
+            description_localizations: value.description_localizations,
+            options: value.options,
+            default_member_permissions: value.default_member_permissions,
+            kind: value.kind,
+            nsfw: value.nsfw,
+        }
+    }
+}
+
 /// Body of [`Route::UpdateGuildApplicationCommand`](crate::v10::routes::Route::UpdateGuildApplicationCommand).
 ///
 /// See <https://docs.discord.com/developers/interactions/application-commands#edit-guild-application-command-json-params>
@@ -1228,6 +1263,24 @@ pub struct RestBulkSetGuildApplicationCommandsItem {
     pub kind: Option<ApplicationCommandType>,
     /// Indicates whether the command is [age-restricted](https://docs.discord.com/developers/interactions/application-commands#age-restricted-commands).
     pub nsfw: Option<bool>,
+}
+
+impl From<RestCreateApplicationCommandBody> for RestBulkSetGuildApplicationCommandsItem {
+    fn from(value: RestCreateApplicationCommandBody) -> Self {
+        Self {
+            id: None,
+            name: value.name,
+            name_localizations: value.name_localizations,
+            description: value.description,
+            description_localizations: value.description_localizations,
+            options: value.options,
+            default_member_permissions: value.default_member_permissions,
+            integration_types: value.integration_types,
+            contexts: value.contexts,
+            kind: value.kind,
+            nsfw: value.nsfw,
+        }
+    }
 }
 
 /// Body of [`Route::SetGuildApplicationCommandPermissions`](crate::v10::routes::Route::SetGuildApplicationCommandPermissions).

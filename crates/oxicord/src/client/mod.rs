@@ -4,9 +4,11 @@ use oxicord_cache::{Cache, CacheBackend, CacheModels, DefaultCacheModels, InMemo
 use oxicord_gateway::{Gateway, GatewayError};
 use oxicord_rest::{Rest, RestError};
 
-use crate::Api;
+use crate::api::Api;
 
-pub(crate) mod builder;
+mod builder;
+
+pub use builder::*;
 
 /// Errors returned while building or starting a [`Client`].
 #[derive(Debug, thiserror::Error)]
@@ -17,7 +19,7 @@ pub enum ClientError {
     /// Fetching Discord gateway information failed.
     #[error(transparent)]
     Rest(#[from] RestError),
-    /// The gateway could not be started.
+    /// Gateway error.
     #[error(transparent)]
     Gateway(#[from] GatewayError),
 }
@@ -38,14 +40,13 @@ where
     pub api: Api<B, M>,
 }
 
-impl<B, M> Client<B, M>
-where
-    M: CacheModels,
-    B: CacheBackend<M>,
-{
-    /// Starts the prepared gateway shard tasks.
-    pub fn start(&mut self) -> Result<(), ClientError> {
-        self.gateway.start()?;
-        Ok(())
+#[cfg(test)]
+mod tests {
+    use super::Client;
+
+    #[test]
+    fn default_client_is_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<Client>();
     }
 }

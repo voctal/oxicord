@@ -24,29 +24,31 @@ The REST API v10+ and the gateway will be supported, but not the voice API (at l
 - `oxicord_api_types` - The Discord API types
 - `oxicord_builders` - Builders for Discord structures (components, embeds, ...)
 - `oxicord_cache` - Cache implementations (in-memory, Redis...)
-- `oxicord_core` - Core library (e.g. for HTTP-only bots)
-- `oxicord_rest` - REST http for the API
 - `oxicord_cdn` - CDN utils
 - `oxicord_formatters` - Formatting utilities for messages
-- `oxicord_patterns` - Discord regexes
-- `oxicord_snowflake` - Snowflake implementation and utilities
-- `oxicord_structures` - Wrappers for Discord structures
-- `oxicord_utils` - Utilities for Oxicord
-- `oxicord_macros` - Macros for Oxicord
 - `oxicord_gateway` - Gateway implementation (WebSocket)
 - `oxicord_interactions` - HTTP interactions & webhooks
+- `oxicord_macros` - Macros for Oxicord
+- `oxicord_patterns` - Discord regexes
+- `oxicord_rest` - REST http for the API
+- `oxicord_scripts` - Internal scripts for Oxicord
+- `oxicord_snowflake` - Snowflake implementation and utilities
+- `oxicord_utils` - Utilities for Oxicord
+- `oxicord_voice` - Voice player
 
 Later:
 
 - `oxicord_collector` - Collectors
 - `oxicord_pagination` - Pagination helper
 - `oxicord_framework` - Complex framework around Oxicord
-- `oxicord_voice` - Voice player (opus/e2ee/ffmpeg)
+
+## Bots using Oxicord
+
+- [Orion Bot](https://github.com/orionhosting/orion-bot) - made by us!
 
 ## TODO
 
 - rustls
 - `features`
-- MSRV 1.100
 - WASM
 - ratelimits (error/waiting configurable by endpoint)

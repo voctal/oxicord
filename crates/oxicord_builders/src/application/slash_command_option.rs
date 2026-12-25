@@ -94,7 +94,11 @@ impl SlashCommandOptionBuilder {
     }
 
     /// Enables autocomplete for string, integer, or number options.
+    ///
+    /// You cannot have choices if this is enabled.
+    /// Choices will be cleared if there are any.
     pub fn autocomplete(mut self, autocomplete: bool) -> Self {
+        self.option.choices = None;
         self.option.autocomplete = Some(autocomplete);
         self
     }

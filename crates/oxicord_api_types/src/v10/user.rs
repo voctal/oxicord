@@ -100,6 +100,15 @@ pub struct ApiUser {
     pub primary_guild: Option<ApiUserPrimaryGuild>,
 }
 
+impl ApiUser {
+    /// If the user is a bot.
+    ///
+    /// Equivalents of `.bot.is_some_and(|v| v)`.
+    pub fn is_bot(&self) -> bool {
+        self.bot.is_some_and(|v| v)
+    }
+}
+
 discord_bitflags! {
     /// User account flags.
     ///

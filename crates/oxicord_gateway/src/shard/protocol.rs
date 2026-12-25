@@ -90,8 +90,8 @@ impl Shard {
                 let ready: ReadyHeader = serde_json::from_str(data.get())?;
 
                 self.session = Some(Session {
-                    id: ready.session_id.into(),
-                    resume_url: ready.resume_gateway_url.into(),
+                    id: ready.session_id,
+                    resume_url: ready.resume_gateway_url,
                     sequence: frame.s.unwrap_or(0),
                 });
                 self.last_sequence = None;
@@ -132,7 +132,7 @@ impl Shard {
 
         let resume = self.session.as_ref().map(|session| GatewayResume {
             token: self.config.token.to_string(),
-            session_id: session.id.clone().into(),
+            session_id: session.id.clone(),
             seq: session.sequence,
         });
 

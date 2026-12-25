@@ -145,6 +145,13 @@ impl CollapsibleItemBuilder {
         self
     }
 
+    /// Adds a text display component with only its content.
+    ///
+    /// Use [`text_display_with`](Self::text_display_with) to set its other fields.
+    pub fn text_display(self, content: impl Into<String>) -> Self {
+        self.component(TextDisplayBuilder::new(content))
+    }
+
     impl_component_builder_methods! {
         add components {
             /// Adds an action row component to this item.

@@ -1072,6 +1072,15 @@ pub struct RestAllowedMentions {
     pub replied_user: Option<bool>,
 }
 
+impl RestAllowedMentions {
+    /// No mentions allowed.
+    ///
+    /// Helper. Equivalents of `RestAllowedMentions::new().parse(Vec::new())`.
+    pub fn none() -> Self {
+        RestAllowedMentions::new().parse(Vec::<AllowedMentionType>::new())
+    }
+}
+
 /// The message to reply to or to forward.
 ///
 /// See <https://docs.discord.com/developers/resources/message#message-reference-structure>
@@ -1833,6 +1842,8 @@ pub struct RestCreateMessageBody {
     pub shared_client_theme: Option<ApiSharedClientTheme>,
 }
 
+impl_message_helpers!(RestCreateMessageBody);
+
 /// Query string of [`Route::ListMessageReactionsByEmoji`](crate::v10::routes::Route::ListMessageReactionsByEmoji), which returns a list of [`ApiUser`].
 ///
 /// See <https://docs.discord.com/developers/resources/message#get-reactions-query-string-params>
@@ -1875,6 +1886,8 @@ pub struct RestUpdateMessageBody {
     /// Attached files to keep and their metadata. See [Uploading Files](https://docs.discord.com/developers/reference#uploading-files).
     pub attachments: Option<Option<Vec<RestAttachment>>>,
 }
+
+impl_message_helpers!(nullable RestUpdateMessageBody);
 
 /// Body of [`Route::BulkDeleteMessages`](crate::v10::routes::Route::BulkDeleteMessages).
 ///

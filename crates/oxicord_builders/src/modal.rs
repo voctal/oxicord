@@ -116,3 +116,9 @@ impl ModalBuilder {
         }
     }
 }
+
+impl From<ModalBuilder> for RestInteractionResponseModal {
+    fn from(builder: ModalBuilder) -> Self {
+        builder.build()
+    }
+}

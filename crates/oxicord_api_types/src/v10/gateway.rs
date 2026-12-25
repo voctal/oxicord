@@ -1070,7 +1070,7 @@ pub struct GatewayReadyApplication {
 #[serde(untagged)]
 pub enum GatewayGuildCreate {
     /// A guild becoming available or newly joined.
-    Available(GatewayGuildCreateAvailable),
+    Available(Box<GatewayGuildCreateAvailable>),
     /// A guild that is currently unavailable.
     Unavailable(ApiUnavailableGuild),
 }

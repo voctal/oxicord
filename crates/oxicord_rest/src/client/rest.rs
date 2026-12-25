@@ -93,7 +93,7 @@ impl Rest {
         // let mut attempt = 0;
         // loop {
         match self.execute_once(req.clone()).await {
-            Ok(bytes) => return Ok(bytes),
+            Ok(bytes) => Ok(bytes),
             // Err(RestError::RateLimited(_)) if attempt < self.max_retries => {
             //     attempt += 1;
             //     tracing::debug!(method = %req.method, path = %req.path, attempt, "retrying after rate limit");
@@ -108,7 +108,7 @@ impl Rest {
             //     sleep(backoff).await;
             //     continue;
             // }
-            Err(e) => return Err(e),
+            Err(e) => Err(e),
         }
         // }
     }
@@ -252,9 +252,8 @@ fn parse_too_many_requests(headers: &HeaderMap) -> TooManyRequests {
 
 /// Shorthand for arbitrary paths.
 ///
-/// Always prefer a hand-written route constructor
-/// + `execute` directly instead when one exists, for better bucket-inference accuracy (see
-/// `Request::raw` docs).
+/// Always prefer a hand-written route constructor and `execute` directly instead
+/// when one exists, for better bucket-inference accuracy (see `Request::raw` docs).
 impl Rest {
     /// Convenience for using a webhook without needing a bot token.
     pub async fn execute_webhook(

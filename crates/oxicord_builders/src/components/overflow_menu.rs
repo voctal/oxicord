@@ -5,6 +5,7 @@ use oxicord_api_types::v10::{
     },
     emoji::ApiPartialEmoji,
 };
+use oxicord_snowflake::EmojiId;
 
 /// Builder for overflow menus.
 ///
@@ -267,6 +268,26 @@ impl MenuActionItemBuilder {
     /// Sets the `emoji`.
     pub fn emoji(mut self, emoji: ApiPartialEmoji) -> Self {
         self.emoji = Some(emoji);
+        self
+    }
+
+    /// Sets the `emoji` as an unicode emoji.
+    pub fn unicode_emoji(mut self, name: impl Into<String>) -> Self {
+        self.emoji = Some(ApiPartialEmoji {
+            id: None,
+            name: Some(name.into()),
+            animated: None,
+        });
+        self
+    }
+
+    /// Sets the `emoji` as a custom emoji.
+    pub fn custom_emoji(mut self, id: EmojiId) -> Self {
+        self.emoji = Some(ApiPartialEmoji {
+            id: Some(id),
+            name: None,
+            animated: None,
+        });
         self
     }
 
