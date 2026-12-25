@@ -237,3 +237,9 @@ impl EmbedBuilder {
         }
     }
 }
+
+impl From<EmbedBuilder> for ApiEmbed {
+    fn from(builder: EmbedBuilder) -> Self {
+        builder.build()
+    }
+}

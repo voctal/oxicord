@@ -1133,7 +1133,7 @@ impl Display for Route<'_> {
                 f.write_str("/messages/")?;
                 Display::fmt(message_id, f)?;
                 f.write_str("/reactions/")?;
-                Display::fmt(emoji_name, f)?;
+                f.write_str(&urlencoding::encode(emoji_name))?;
                 f.write_str("/@me")
             },
             Self::AddThreadMember {channel_id, user_id} => {
@@ -1417,7 +1417,7 @@ impl Display for Route<'_> {
                 f.write_str("/messages/")?;
                 Display::fmt(message_id, f)?;
                 f.write_str("/reactions/")?;
-                Display::fmt(emoji_name, f)
+                f.write_str(&urlencoding::encode(emoji_name))
             },
             Self::DeleteApplicationCommand {application_id, command_id} => {
                 f.write_str("/")?;
@@ -1581,7 +1581,7 @@ impl Display for Route<'_> {
                 f.write_str("/messages/")?;
                 Display::fmt(message_id, f)?;
                 f.write_str("/reactions/")?;
-                Display::fmt(emoji_name, f)?;
+                f.write_str(&urlencoding::encode(emoji_name))?;
                 f.write_str("/@me")
             },
             Self::DeleteOriginalWebhookMessage {webhook_id, webhook_token} => {
@@ -1618,7 +1618,7 @@ impl Display for Route<'_> {
                 f.write_str("/messages/")?;
                 Display::fmt(message_id, f)?;
                 f.write_str("/reactions/")?;
-                Display::fmt(emoji_name, f)?;
+                f.write_str(&urlencoding::encode(emoji_name))?;
                 f.write_str("/")?;
                 Display::fmt(user_id, f)
             },
@@ -2294,7 +2294,7 @@ impl Display for Route<'_> {
                 f.write_str("/messages/")?;
                 Display::fmt(message_id, f)?;
                 f.write_str("/reactions/")?;
-                Display::fmt(emoji_name, f)
+                f.write_str(&urlencoding::encode(emoji_name))
             },
             Self::ListMessages {channel_id} => {
                 f.write_str("/")?;

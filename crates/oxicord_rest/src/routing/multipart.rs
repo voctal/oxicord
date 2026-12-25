@@ -116,6 +116,13 @@ impl MultipartForm {
     }
 }
 
+fn quoted(value: &str) -> Result<String, String> {
+    if value.chars().any(char::is_control) {
+        return Err("control character in multipart name or filename".into());
+    }
+    Ok(value.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,11 +185,4 @@ mod tests {
         );
         assert!(MultipartForm::new().encode(None).is_err());
     }
-}
-
-fn quoted(value: &str) -> Result<String, String> {
-    if value.chars().any(char::is_control) {
-        return Err("control character in multipart name or filename".into());
-    }
-    Ok(value.replace('\\', "\\\\").replace('"', "\\\""))
 }

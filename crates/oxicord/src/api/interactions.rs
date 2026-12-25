@@ -1,3 +1,4 @@
+use super::{Api, PendingRequest};
 use oxicord_api_types::v10::{
     channel::ApiMessage,
     interactions::*,
@@ -11,15 +12,16 @@ use oxicord_cache::{CacheBackend, CacheModels};
 use oxicord_rest::RestError;
 use oxicord_snowflake::{ApplicationId, CommandId, GuildId, InteractionId, MessageId};
 
-use super::{Api, PendingRequest};
-
 impl<B, M> Api<B, M>
 where
     M: CacheModels,
     B: CacheBackend<M>,
 {
-    /// Sends the initial callback response for an interaction.
-    /// Returns a callback object when `with_response` is enabled.
+    /// Create interaction response.
+    ///
+    /// `POST /interactions/{interaction_id}/{interaction_token}/callback`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/receiving-and-responding#create-interaction-response>
     pub fn create_interaction_response<'a>(
         &'a self,
         interaction_id: InteractionId,
@@ -41,7 +43,11 @@ where
         )
     }
 
-    /// List application commands.
+    /// Get global application commands.
+    ///
+    /// `GET /applications/{application_id}/commands`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#get-global-application-commands>
     pub fn list_application_commands(
         &self,
         application_id: ApplicationId,
@@ -53,7 +59,11 @@ where
         )
     }
 
-    /// Get application command.
+    /// Get global application command.
+    ///
+    /// `GET /applications/{application_id}/commands/{command_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#get-global-application-command>
     pub async fn get_application_command(
         &self,
         application_id: ApplicationId,
@@ -69,7 +79,11 @@ where
             .await
     }
 
-    /// Create application command.
+    /// Create global application command.
+    ///
+    /// `POST /applications/{application_id}/commands`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#create-global-application-command>
     pub async fn create_application_command(
         &self,
         application_id: ApplicationId,
@@ -83,7 +97,11 @@ where
             .await
     }
 
-    /// Update application command.
+    /// Edit global application command.
+    ///
+    /// `PATCH /applications/{application_id}/commands/{command_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#edit-global-application-command>
     pub async fn update_application_command(
         &self,
         application_id: ApplicationId,
@@ -101,7 +119,11 @@ where
             .await
     }
 
-    /// Delete application command.
+    /// Delete global application command.
+    ///
+    /// `DELETE /applications/{application_id}/commands/{command_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#delete-global-application-command>
     pub async fn delete_application_command(
         &self,
         application_id: ApplicationId,
@@ -117,7 +139,11 @@ where
             .await
     }
 
-    /// Bulk set application commands.
+    /// Bulk overwrite global application commands.
+    ///
+    /// `PUT /applications/{application_id}/commands`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#bulk-overwrite-global-application-commands>
     pub async fn bulk_set_application_commands(
         &self,
         application_id: ApplicationId,
@@ -131,7 +157,11 @@ where
             .await
     }
 
-    /// List guild application commands.
+    /// Get guild application commands.
+    ///
+    /// `GET /applications/{application_id}/guilds/{guild_id}/commands`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#get-guild-application-commands>
     pub fn list_guild_application_commands(
         &self,
         application_id: ApplicationId,
@@ -148,6 +178,10 @@ where
     }
 
     /// Get guild application command.
+    ///
+    /// `GET /applications/{application_id}/guilds/{guild_id}/commands/{command_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#get-guild-application-command>
     pub async fn get_guild_application_command(
         &self,
         application_id: ApplicationId,
@@ -166,6 +200,10 @@ where
     }
 
     /// Create guild application command.
+    ///
+    /// `POST /applications/{application_id}/guilds/{guild_id}/commands`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#create-guild-application-command>
     pub async fn create_guild_application_command(
         &self,
         application_id: ApplicationId,
@@ -183,7 +221,11 @@ where
             .await
     }
 
-    /// Update guild application command.
+    /// Edit guild application command.
+    ///
+    /// `PATCH /applications/{application_id}/guilds/{guild_id}/commands/{command_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#edit-guild-application-command>
     pub async fn update_guild_application_command(
         &self,
         application_id: ApplicationId,
@@ -204,6 +246,10 @@ where
     }
 
     /// Delete guild application command.
+    ///
+    /// `DELETE /applications/{application_id}/guilds/{guild_id}/commands/{command_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#delete-guild-application-command>
     pub async fn delete_guild_application_command(
         &self,
         application_id: ApplicationId,
@@ -221,7 +267,11 @@ where
             .await
     }
 
-    /// Bulk set guild application commands.
+    /// Bulk overwrite guild application commands.
+    ///
+    /// `PUT /applications/{application_id}/guilds/{guild_id}/commands`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/application-commands#bulk-overwrite-guild-application-commands>
     pub async fn bulk_set_guild_application_commands(
         &self,
         application_id: ApplicationId,
@@ -240,6 +290,10 @@ where
     }
 
     /// Get original interaction response.
+    ///
+    /// `GET /webhooks/{webhook_id}/{webhook_token}/messages/@original`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/receiving-and-responding#get-original-interaction-response>
     pub fn get_original_interaction_response<'a>(
         &'a self,
         application_id: ApplicationId,
@@ -251,7 +305,11 @@ where
         }))
     }
 
-    /// Update original interaction response.
+    /// Edit original interaction response.
+    ///
+    /// `PATCH /webhooks/{webhook_id}/{webhook_token}/messages/@original`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/receiving-and-responding#edit-original-interaction-response>
     pub fn update_original_interaction_response<'a>(
         &'a self,
         application_id: ApplicationId,
@@ -270,6 +328,10 @@ where
     }
 
     /// Delete original interaction response.
+    ///
+    /// `DELETE /webhooks/{webhook_id}/{webhook_token}/messages/@original`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/receiving-and-responding#delete-original-interaction-response>
     pub fn delete_original_interaction_response<'a>(
         &'a self,
         application_id: ApplicationId,
@@ -285,8 +347,11 @@ where
         )
     }
 
-    /// Create interaction followup. The request always sets `wait=true` to
-    /// return the created message, including when a query is supplied.
+    /// Create followup message.
+    ///
+    /// `POST /webhooks/{webhook_id}/{webhook_token}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/receiving-and-responding#create-followup-message>
     pub fn create_interaction_followup<'a>(
         &'a self,
         application_id: ApplicationId,
@@ -305,7 +370,11 @@ where
         .force_wait()
     }
 
-    /// Get interaction followup.
+    /// Get followup message.
+    ///
+    /// `GET /webhooks/{webhook_id}/{webhook_token}/messages/{message_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/receiving-and-responding#get-followup-message>
     pub fn get_interaction_followup<'a>(
         &'a self,
         application_id: ApplicationId,
@@ -319,7 +388,11 @@ where
         }))
     }
 
-    /// Update interaction followup.
+    /// Edit followup message.
+    ///
+    /// `PATCH /webhooks/{webhook_id}/{webhook_token}/messages/{message_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/receiving-and-responding#edit-followup-message>
     pub fn update_interaction_followup<'a>(
         &'a self,
         application_id: ApplicationId,
@@ -339,7 +412,11 @@ where
         )
     }
 
-    /// Delete interaction followup.
+    /// Delete followup message.
+    ///
+    /// `DELETE /webhooks/{webhook_id}/{webhook_token}/messages/{message_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/interactions/receiving-and-responding#delete-followup-message>
     pub fn delete_interaction_followup<'a>(
         &'a self,
         application_id: ApplicationId,

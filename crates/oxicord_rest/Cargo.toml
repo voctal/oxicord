@@ -17,7 +17,6 @@ cloudflare-workers = ["dep:worker", "dep:futures-util", "dep:js-sys"]
 [dependencies]
 oxicord_cdn.workspace = true
 bytes.workspace = true
-dashmap = "6.2.1"
 http-body-util = { version = "0.1.4", optional = true }
 hyper = "1.11.0"
 futures-util = { version = "0.3", optional = true }

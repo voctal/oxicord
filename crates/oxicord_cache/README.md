@@ -134,19 +134,13 @@ transactional.
 ## TODO
 
 - [ ] Define precedence for late REST responses versus newer gateway updates.
-- [ ] Define merge behavior for partial gateway updates before handling them;
-      full-model inserts replace the existing value.
+- [ ] Define merge behavior for partial gateway updates before handling them; full-model inserts replace the existing value.
 - [ ] Add keep predicates only if a concrete cache use case requires them.
-- [ ] Add a cache-side `UpdateMode` only if a supported operation needs
-      alternate conflict behavior.
-- [ ] Add tracing, memory measurements, and shared backend
-      conformance/property tests.
-- [ ] Add cache models and collection views for roles, members, voice states,
-      and other Discord resources.
-- [ ] Consider user reference tracking/GC if a concrete retention policy needs
-      it.
-- [ ] Document each added resource's update sources, required intents, and
-      default cache policy.
+- [ ] Add a cache-side `UpdateMode` only if a supported operation needs alternate conflict behavior.
+- [ ] Add tracing, memory measurements, and shared backend conformance/property tests.
+- [ ] Add cache models and collection views for roles, members, voice states, and other Discord resources.
+- [ ] Consider user reference tracking/GC if a concrete retention policy needs it.
+- [ ] Document each added resource's update sources, required intents, and default cache policy.
 - Redis backend?
 - Document:
     - sweep_expired needs to be called periodically

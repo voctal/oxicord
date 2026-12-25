@@ -22,7 +22,7 @@ pub use event::{
     Dispatch, EventFilter, GatewayDispatch, GatewayDispatchData, GatewayEvent, RawGatewayEvent,
 };
 pub use future::{BoxError, BoxFuture};
-pub use gateway::{Gateway, GatewayItem, RawGatewayItem};
+pub use gateway::{Gateway, GatewayHandle, GatewayItem, RawGatewayItem};
 pub use queue::{IdentifyQueue, IdentifyRequest, InMemoryIdentifyQueue};
 pub use session::{InMemorySessionStore, Session, SessionStore};
 pub use shard::{

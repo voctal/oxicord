@@ -22,6 +22,9 @@ impl PathPart {
     fn render_display(&self) -> String {
         match self {
             Self::Literal(value) => format!("f.write_str(\"{value}\")"),
+            Self::Field(name) if name == "emoji_name" => {
+                format!("f.write_str(&urlencoding::encode({name}))")
+            }
             Self::Field(name) => format!("Display::fmt({name}, f)"),
         }
     }
