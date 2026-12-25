@@ -142,7 +142,7 @@ impl Gateway {
     /// Returns `None` once every shard has stopped. Dispatches without a typed payload
     /// remain available as raw events.
     pub async fn next(&mut self) -> Option<GatewayItem> {
-        self.next_raw().await.map(|item| into_typed_item(item))
+        self.next_raw().await.map(into_typed_item)
     }
 
     /// Waits for the next undecoded event of any shard, or `None` once every shard stopped.
@@ -232,38 +232,6 @@ fn into_typed_item((shard_id, event): RawGatewayItem) -> GatewayItem {
     )
 }
 
-#[cfg(test)]
-mod tests {
-    use oxicord_api_types::v10::gateway::GatewayIntents;
-
-    use crate::{GatewayBuilder, ShardState};
-
-    #[tokio::test]
-    async fn starting_preserves_existing_shard_handles() {
-        let mut gateway = GatewayBuilder::new("token", GatewayIntents::empty())
-            .shards(1..3, 4)
-            .build()
-            .unwrap();
-        let handles = gateway.shards().to_vec();
-        assert_eq!(handles.len(), 2);
-        assert!(
-            handles
-                .iter()
-                .all(|handle| handle.state() == ShardState::Disconnected)
-        );
-
-        gateway.start().unwrap();
-        // The runners share the same state and command channels as the original handles.
-        assert!(handles.iter().all(|handle| !handle.sender().is_closed()));
-        assert!(matches!(
-            gateway.start(),
-            Err(crate::GatewayError::AlreadyStarted)
-        ));
-        gateway.shutdown(crate::CloseMode::default()).await;
-        assert!(handles.iter().all(|handle| handle.sender().is_closed()));
-    }
-}
-
 async fn run_shard(
     mut shard: Shard,
     tx: mpsc::Sender<RawGatewayItem>,
@@ -310,4 +278,36 @@ async fn run_shard(
 
     let mode = shutdown.borrow().unwrap_or_default();
     shard.close(mode).await;
+}
+
+#[cfg(test)]
+mod tests {
+    use oxicord_api_types::v10::gateway::GatewayIntents;
+
+    use crate::{GatewayBuilder, ShardState};
+
+    #[tokio::test]
+    async fn starting_preserves_existing_shard_handles() {
+        let mut gateway = GatewayBuilder::new("token", GatewayIntents::empty())
+            .shards(1..3, 4)
+            .build()
+            .unwrap();
+        let handles = gateway.shards().to_vec();
+        assert_eq!(handles.len(), 2);
+        assert!(
+            handles
+                .iter()
+                .all(|handle| handle.state() == ShardState::Disconnected)
+        );
+
+        gateway.start().unwrap();
+        // The runners share the same state and command channels as the original handles.
+        assert!(handles.iter().all(|handle| !handle.sender().is_closed()));
+        assert!(matches!(
+            gateway.start(),
+            Err(crate::GatewayError::AlreadyStarted)
+        ));
+        gateway.shutdown(crate::CloseMode::default()).await;
+        assert!(handles.iter().all(|handle| handle.sender().is_closed()));
+    }
 }

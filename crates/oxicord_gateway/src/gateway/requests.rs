@@ -98,6 +98,7 @@ impl Requests {
         guards
     }
 
+    #[allow(clippy::type_complexity)]
     pub(super) fn register(
         self: &Arc<Self>,
         started: &AtomicBool,

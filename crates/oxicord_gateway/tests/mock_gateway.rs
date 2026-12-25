@@ -917,12 +917,12 @@ async fn gateway_next_raw_keeps_unmodeled_dispatch_data() {
             .await
             .unwrap()
             .expect("gateway ended early");
-        if let Ok(RawGatewayEvent::Dispatch(dispatch)) = event {
-            if dispatch.kind() == GatewayDispatchEvent::Unknown {
-                assert_eq!(dispatch.name(), "SOMETHING_NEW");
-                assert_eq!(dispatch.raw().get(), r#"{"value":1}"#);
-                break;
-            }
+        if let Ok(RawGatewayEvent::Dispatch(dispatch)) = event
+            && dispatch.kind() == GatewayDispatchEvent::Unknown
+        {
+            assert_eq!(dispatch.name(), "SOMETHING_NEW");
+            assert_eq!(dispatch.raw().get(), r#"{"value":1}"#);
+            break;
         }
     }
 
