@@ -1,0 +1,5 @@
+book
+node_modules
+.vitepress/cache
+dist
+.orion

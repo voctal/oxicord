@@ -1,0 +1,25 @@
+{
+    "name": "guide",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vitepress dev",
+        "build": "vitepress build",
+        "preview": "vitepress preview",
+        "lint": "oxlint --deny-warnings",
+        "fmt": "oxfmt",
+        "fmt:check": "oxfmt --check",
+        "typecheck": "tsrs --noEmit"
+    },
+    "dependencies": {
+        "serve": "14.2.8"
+    },
+    "devDependencies": {
+        "@types/node": "26.6.12",
+        "oxfmt": "0.83.0",
+        "oxlint": "1.98.0",
+        "tsrs": "7.1.0",
+        "vitepress": "2.0.0-alpha.21"
+    },
+    "packageManager": "pnpm@12.30.1"
+}

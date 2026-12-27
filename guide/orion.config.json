@@ -1,0 +1,19 @@
+{
+    "$schema": "https://orionhost.xyz/cli.schema.json",
+    "deploy": {
+        "clean": true,
+        "exclude": [
+            ".env",
+            ".gitignore",
+            ".orion",
+            ".oxfmtrc.json",
+            ".vitepress",
+            "book",
+            "book.toml",
+            "node_modules",
+            "README.md",
+            "src",
+            "tsconfig.json"
+        ]
+    }
+}
