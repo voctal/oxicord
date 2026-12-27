@@ -1,30 +1,30 @@
 # Installation (Rust)
 
-Before using Oxicord, you need to install Rust. If you already have it, you can skip to the next chapter. If you're new to Rust, read this.
+If you already have Rust, check that it is up to date and go to the [next page](./oxicord.md). Oxicord needs **Rust 1.100 or newer**.
 
-## Rustup
+## Install Rust
 
-Install rustup (<https://rustup.rs>) which will install Rust and Cargo (the Rust package manager).
+Install [rustup](https://rustup.rs). It installs Rust and Cargo, the Rust package manager.
 
-When installed, start a new terminal and run these commands to confirm that the installations worked.
+Then open a new terminal, and check that both commands print a version:
 
 ```sh
 rustc --version
 cargo --version
 ```
 
-## Initialize a project
-
-You can initialize a project with Cargo:
+To update an existing installation:
 
 ```sh
-cargo new my_bot
+rustup update stable
 ```
 
-This will create a `my_bot` project folder.
+## Set up your editor
 
-## Links
+We recommend [rust-analyzer](https://rust-analyzer.github.io) (official). It is available for VS Code and most editors.
 
-- Rust Book: <https://doc.rust-lang.org/stable/book>
-- Crates (libraries): <https://crates.io>
-- Crates docs: <https://docs.rs>
+## Learn Rust
+
+- [The Rust Book](https://doc.rust-lang.org/stable/book)
+- [Rust by Example](https://doc.rust-lang.org/rust-by-example)
+- [The Tokio tutorial](https://tokio.rs/tokio/tutorial), for async Rust
