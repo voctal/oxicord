@@ -1,0 +1,144 @@
+:root {
+    --frame-border: 1px solid var(--vp-c-divider);
+    --vp-sidebar-bg-color: var(--vp-c-bg);
+    --vp-nav-home-bg-color: var(--vp-nav-bg-color);
+    --vp-nav-divider-color: var(--vp-c-divider);
+    --vp-nav-logo-height: 1.75rem;
+}
+
+/* Announcement bar */
+
+/* Moves the rest of the page down, only when the bar is there */
+:root:has(.announcement) {
+    --vp-layout-top-height: 2.5rem;
+}
+
+.announcement {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--vp-z-index-layout-top);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: var(--vp-layout-top-height);
+    padding-inline: max(1.5rem, calc((100% - var(--vp-layout-max-width)) / 2 + 2rem));
+    background:
+        repeating-linear-gradient(115deg, rgb(255 255 255 / 7%) 0 2px, transparent 2px 14px),
+        linear-gradient(100deg, #7c2208, #c2410c 35%, #8f2a0a 65%, #5a1806);
+    color: #fff;
+    font-family: var(--vp-font-family-mono);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.announcement-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.announcement-arrow {
+    flex: none;
+    padding-inline: 0.375rem;
+    border-radius: 4px;
+    background: #000;
+    line-height: 1.25rem;
+    transition: transform 0.2s;
+}
+
+.announcement:hover .announcement-arrow {
+    transform: translateX(3px);
+}
+
+@media (min-width: 48rem) {
+    /* Top bar: logo, links, then search and icons on the right */
+    .VPNavBar .content-body > .menu {
+        order: -1;
+        margin-inline-start: 1.5rem;
+        justify-content: flex-start;
+    }
+
+    .VPNavBar .content-body > .search {
+        margin-inline: 0 1rem;
+    }
+
+    .VPNavBar .content-body > *::before {
+        display: none;
+    }
+
+    .VPNavBar .content-body > .social-links {
+        margin-inline-start: 1rem;
+    }
+}
+
+@media (min-width: 60rem) {
+    /* Top bar: a single block above the sidebar and the content */
+    .VPNav .VPNavBar.has-sidebar {
+        --vp-nav-col-offset: 0px;
+    }
+
+    .VPNav .VPNavBar.has-sidebar .divider::before {
+        display: none;
+    }
+
+    .VPNav .VPNavBar .divider {
+        max-width: var(--vp-layout-max-width);
+        margin-inline: auto;
+    }
+
+    .VPNav .VPNavBar .divider-line {
+        background-color: var(--vp-c-divider);
+    }
+
+    .VPNav .VPNavBar.has-sidebar .title {
+        min-width: 0;
+        max-width: none;
+    }
+
+    /* Left and right edges of the page */
+    .Layout::after {
+        content: "";
+        position: fixed;
+        inset: var(--vp-layout-top-height, 0px) 0 0;
+        z-index: var(--vp-z-index-nav);
+        max-width: var(--vp-layout-max-width);
+        margin-inline: auto;
+        border-inline: var(--frame-border);
+        pointer-events: none;
+    }
+
+    /* The sidebar starts below the top bar, so its scrollbar does too */
+    .Layout .VPSidebar {
+        top: calc(var(--vp-layout-top-height, 0px) + var(--vp-nav-height));
+        padding-top: 0;
+        border-inline-end: var(--frame-border);
+    }
+
+    .Layout .VPSidebar .curtain {
+        display: none;
+    }
+
+    .Layout .VPSidebar .nav {
+        padding-top: 1.5rem;
+    }
+}
+
+@media (min-width: 80rem) {
+    /* "On this page" column */
+    .VPDoc.has-aside .aside-container {
+        width: 16rem;
+        margin-inline-start: -2rem;
+        padding-inline-start: 2rem;
+        border-inline-start: var(--frame-border);
+    }
+
+    .VPDoc .VPDocAsideOutline .content {
+        border-inline-start: 0;
+        padding-inline-start: 0;
+    }
+
+    .VPDoc .VPDocAsideOutline .outline-marker {
+        display: none;
+    }
+}
