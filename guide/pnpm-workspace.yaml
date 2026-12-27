@@ -1,0 +1,18 @@
+# Security settings
+
+# 7 days
+minimumReleaseAge: 10080
+# Refuse a version whose publishing trust level is lower than that of earlier versions.
+trustPolicy: no-downgrade
+# Sub dependencies must come from the registry.
+blockExoticSubdeps: true
+# Never run install scripts of dependencies.
+strictDepBuilds: true
+# Pin exact versions in package.json.
+saveExact: true
+# (4.7.1 was published by hand, after releases moved to trusted publishing, so `trustPolicy`
+# rejects it)
+overrides:
+    "@docsearch/css": 4.7.0
+    "@docsearch/js": 4.7.0
+    "@docsearch/sidepanel-js": 4.7.0

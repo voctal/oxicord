@@ -1,0 +1,12 @@
+{
+    "tabWidth": 4,
+    "ignorePatterns": [
+        "src/**",
+        "README.md",
+        "book.toml",
+        "pnpm-lock.yaml",
+        "book/**",
+        ".vitepress/cache/**",
+        ".vitepress/dist/**"
+    ]
+}
