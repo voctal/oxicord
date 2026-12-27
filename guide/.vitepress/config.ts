@@ -11,6 +11,8 @@ export default defineConfig({
     outDir: "dist",
     srcExclude: ["SUMMARY.md"],
     cleanUrls: true,
+    // TODO: remove this when the guide is finished
+    ignoreDeadLinks: true,
     themeConfig: {
         logo: "/ferris.png",
         nav: [
