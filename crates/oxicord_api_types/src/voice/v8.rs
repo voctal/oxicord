@@ -1,10 +1,8 @@
-use bytes::{Buf, BufMut, Bytes, BytesMut};
+use bytes::{Buf, Bytes};
 use oxicord_macros::{discord_bitflags, discord_enum, discord_str_enum, discord_type};
 use oxicord_snowflake::{GuildId, UserId};
 use serde::{Deserialize, Serialize, Serializer, ser::SerializeStruct};
 use std::collections::HashMap;
-
-pub const VOICE_GATEWAY_VERSION: u8 = 8;
 
 /// Voice opcodes.
 ///
@@ -98,6 +96,41 @@ pub enum VoiceCloseCodes {
     RateLimited = 4_021,
     /// Disconnect all clients due to call terminated (channel deleted, voice server changed, etc.). Should not reconnect.
     CallTerminated = 4_022,
+}
+
+impl VoiceCloseCodes {
+    /// Whether the voice client may attempt to resume its session after this close.
+    pub const fn can_resume(self) -> bool {
+        matches!(
+            self,
+            VoiceCloseCodes::VoiceServerCrashed | Self::Unknown(..4000)
+        )
+    }
+
+    /// A short, human readable description of the code.
+    pub const fn description(self) -> &'static str {
+        match self {
+            Self::UnknownOpcode => "unknown opcode",
+            Self::FailedToDecode => "failed to decode the payload",
+            Self::NotAuthenticated => "not authenticated",
+            Self::AuthenticationFailed => "authentication failed (invalid token)",
+            Self::AlreadyAuthenticated => "already authenticated",
+            Self::SessionNoLongerValid => "session no longer valid",
+            Self::SessionTimeout => "session timed out",
+            Self::ServerNotFound => "voice server not found",
+            Self::UnknownProtocol => "unknown protocol",
+            Self::Disconnected => "disconnected (kicked or main gateway session dropped)",
+            Self::VoiceServerCrashed => "voice server crashed",
+            Self::UnknownEncryptionMode => "unknown encryption mode",
+            Self::EndToEndEncryptionDaveProtocolRequired => {
+                "the channel requires a client supporting end-to-end encryption (DAVE)"
+            }
+            Self::BadRequest => "bad request",
+            Self::RateLimited => "rate limited",
+            Self::CallTerminated => "call terminated",
+            Self::Unknown(_) => "unknown close code",
+        }
+    }
 }
 
 /// See <https://docs.discord.com/developers/topics/voice-connections#transport-encryption-and-sending-voice>
@@ -329,6 +362,8 @@ pub enum VoiceReceivePayload {
     DavePrepareTransition(VoiceDavePrepareTransitionData),
     DaveExecuteTransition(VoiceDaveExecuteTransitionData),
     DavePrepareEpoch(VoiceDavePrepareEpochData),
+    /// An opcode this crate doesn't handle, with its number.
+    Unknown(u8),
 }
 
 /// A JSON frame received from the voice gateway.
@@ -373,11 +408,7 @@ impl<'de> Deserialize<'de> for VoiceReceiveFrame {
                 VoiceReceivePayload::DaveExecuteTransition(data(d)?)
             }
             VoiceOpcodes::DavePrepareEpoch => VoiceReceivePayload::DavePrepareEpoch(data(d)?),
-            other => {
-                return Err(serde::de::Error::custom(format!(
-                    "unexpected opcode in a voice JSON frame: {other:?}"
-                )));
-            }
+            other => VoiceReceivePayload::Unknown(u8::from(other)),
         };
 
         Ok(Self { seq, payload })
@@ -449,12 +480,4 @@ impl VoiceBinaryReceivedFrame {
             payload: bytes,
         })
     }
-}
-
-/// Encodes a binary message to send to the voice gateway (opcodes 26 and 28).
-pub fn encode_voice_binary(opcode: VoiceOpcodes, payload: &[u8]) -> Bytes {
-    let mut buf = BytesMut::with_capacity(1 + payload.len());
-    buf.put_u8(u8::from(opcode));
-    buf.put_slice(payload);
-    buf.freeze()
 }
