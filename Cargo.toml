@@ -28,7 +28,19 @@ serde_json = "1.0.151"
 bitflags = "2.13.1"
 thiserror = "2.0.19"
 tokio = "1.53.1"
+tokio-tungstenite = { version = "0.30.0", features = [
+    "rustls-tls-native-roots",
+] }
 tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 dotenvy = "0.15.7"
 url = "2.5.8"
 bytes = "1.12.2"
+fastrand = "2.5.0"
+futures-util = { version = "0.3.34", default-features = false, features = [
+    "sink",
+    "std",
+] }
+rustls = { version = "0.23", default-features = false, features = [
+    "aws_lc_rs",
+] }
