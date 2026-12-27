@@ -13,10 +13,10 @@ Oxicord is a collection of Rust libraries to interact with the Discord API.
 
 The library is made to be performant, highly scalable, maintainable, extensible, fully documented, and easy to use.
 
-The REST API v10+ and the gateway will be supported, but not the voice API (at least for now).
+The REST API v10+ and the gateway will be supported. The voice API will also be supported.
 
 > [!IMPORTANT]
-> `oxicord` is in development.
+> `oxicord` is in development. See https://oxicord.voctal.dev for more info on the project!
 
 ## Crates
 
@@ -41,6 +41,7 @@ Later:
 - `oxicord_collector` - Collectors
 - `oxicord_pagination` - Pagination helper
 - `oxicord_framework` - Complex framework around Oxicord
+- `oxicord_rpc` - Discord RPC
 
 ## Bots using Oxicord
 
