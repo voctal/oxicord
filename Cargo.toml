@@ -37,6 +37,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 dotenvy = "0.15.7"
 url = "2.5.8"
 bytes = "1.12.2"
+fastrand = "2.5.0"
 futures-util = { version = "0.3.34", default-features = false, features = [
     "sink",
     "std",

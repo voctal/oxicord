@@ -1191,6 +1191,7 @@ name = "oxicord_voice"
 version = "0.1.0"
 dependencies = [
  "bytes",
+ "fastrand",
  "futures-util",
  "oxicord_api_types",
  "oxicord_snowflake",

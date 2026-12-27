@@ -19,7 +19,7 @@ zstd = ["dep:zstd"]
 oxicord_api_types = { workspace = true, features = ["gateway"] }
 oxicord_snowflake.workspace = true
 
-fastrand = "2.5.0"
+fastrand.workspace = true
 flate2 = { version = "1.1.11", optional = true, default-features = false, features = [
     "zlib-rs",
 ] }
