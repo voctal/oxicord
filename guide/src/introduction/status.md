@@ -1,7 +1,7 @@
 # Project status
 
 > [!WARNING]
-> Oxicord is not released yet. Expect frequent breaking changes. Always pin a commit.
+> Rscord is not released yet. Expect frequent breaking changes. Always pin a commit.
 
 We're targeting a full coverage of the latest API version (v10) and the latest voice API.
 
@@ -15,7 +15,7 @@ The "main" things not finished are:
 - The REST ratelimiter is not fully implemented
 - Cache (not everything is cached)
 - Voice (not implemented)
-- Collectors and pagination (not implemented)
+- Pagination (not implemented)
 - Framework (not implemented)
 - Some API types are missing
 

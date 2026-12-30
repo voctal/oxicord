@@ -1,9 +1,9 @@
-# What is Oxicord?
+# What is Rscord?
 
-Oxicord is a collection of Rust libraries to interact with the [Discord API](https://docs.discord.com/developers). You can use the main `oxicord` crate to build a bot, and pick only the crates you need.
+Rscord is a collection of Rust libraries to interact with the [Discord API](https://docs.discord.com/developers). You can use the main `rscord` crate to build a bot, and pick only the crates you need.
 
 > [!WARNING]
-> Oxicord is in development. The API can change at any time, and some features are missing. See the [project status](./introduction/status.md).
+> Rscord is in development. The API can change at any time, and some features are missing. See the [project status](./introduction/status.md).
 
 ## What you can build
 
@@ -20,6 +20,6 @@ You should already know the basics of Rust. If you don't, start with the [Rust B
 
 ## Where to go next
 
-- New to Oxicord? [Install it](./setup/oxicord.md), then [build your first app](./app/project-setup.md).
+- New to Rscord? [Install it](./setup/rscord.md), then [build your first app](./app/project-setup.md).
 - Looking for a feature? See [Interactions](./interactions/overview.md) or [Messages](./messages/sending.md).
 - Stuck? Read the [FAQ](./reference/faq.md), or ask on our [Discord server](https://discord.gg/aWQYDpxRmG).

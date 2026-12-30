@@ -1,10 +1,10 @@
 import { defineConfig } from "vitepress";
 import { sidebarFromSummary } from "./sidebar.ts";
 
-const repository = "https://github.com/voctal/oxicord";
+const repository = "https://github.com/voctal/rscord";
 
 export default defineConfig({
-    title: "Oxicord",
+    title: "Rscord",
     description: "Rust libraries to interact with the Discord API",
     lang: "en",
     srcDir: "src",

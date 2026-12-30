@@ -7,19 +7,20 @@ version = "0.1.0"
 categories = ["api-bindings"]
 keywords = ["discord", "wrapper", "api"]
 license = "Apache-2.0"
-repository = "https://github.com/cbrra/oxicord"
+repository = "https://github.com/voctal/rscord"
 description = "Rust crate to interact with the Discord API"
 edition = "2024"
 rust-version = "1.100"
 
 [workspace.dependencies]
-oxicord_api_types = { path = "./crates/oxicord_api_types", version = "0.1.0" }
-oxicord_cache = { path = "./crates/oxicord_cache", version = "0.1.0" }
-oxicord_gateway = { path = "./crates/oxicord_gateway", version = "0.1.0" }
-oxicord_snowflake = { path = "./crates/oxicord_snowflake", version = "0.1.0" }
-oxicord_macros = { path = "./crates/oxicord_macros", version = "0.1.0" }
-oxicord_rest = { path = "./crates/oxicord_rest", version = "0.1.0" }
-oxicord_cdn = { path = "./crates/oxicord_cdn", version = "0.1.0" }
+rscord_api_types = { path = "./crates/rscord_api_types", version = "0.1.0" }
+rscord_cache = { path = "./crates/rscord_cache", version = "0.1.0" }
+rscord_gateway = { path = "./crates/rscord_gateway", version = "0.1.0" }
+rscord_snowflake = { path = "./crates/rscord_snowflake", version = "0.1.0" }
+rscord_macros = { path = "./crates/rscord_macros", version = "0.1.0" }
+rscord_rest = { path = "./crates/rscord_rest", version = "0.1.0" }
+rscord_cdn = { path = "./crates/rscord_cdn", version = "0.1.0" }
+rscord_collectors = { path = "./crates/rscord_collectors", version = "0.1.0" }
 
 jiff = { version = "1.1.1", features = ["serde"] }
 serde = "1.0.229"

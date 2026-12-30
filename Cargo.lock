@@ -1020,193 +1020,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "oxicord"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "oxicord_api_types",
- "oxicord_cache",
- "oxicord_gateway",
- "oxicord_rest",
- "oxicord_snowflake",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "oxicord_api_types"
-version = "0.1.0"
-dependencies = [
- "bitflags",
- "bytes",
- "jiff",
- "oxicord_macros",
- "oxicord_snowflake",
- "serde",
- "serde_json",
- "urlencoding",
-]
-
-[[package]]
-name = "oxicord_builders"
-version = "0.1.0"
-dependencies = [
- "jiff",
- "oxicord_api_types",
- "oxicord_snowflake",
-]
-
-[[package]]
-name = "oxicord_cache"
-version = "0.1.0"
-dependencies = [
- "dashmap",
- "oxicord_api_types",
- "oxicord_gateway",
- "oxicord_snowflake",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "oxicord_cdn"
-version = "0.1.0"
-dependencies = [
- "oxicord_snowflake",
- "url",
-]
-
-[[package]]
-name = "oxicord_formatters"
-version = "0.1.0"
-
-[[package]]
-name = "oxicord_gateway"
-version = "0.1.0"
-dependencies = [
- "dotenvy",
- "fastrand",
- "flate2",
- "futures-util",
- "oxicord_api_types",
- "oxicord_rest",
- "oxicord_snowflake",
- "rustls",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tokio-tungstenite",
- "tracing",
- "tracing-subscriber",
- "url",
- "zstd",
-]
-
-[[package]]
-name = "oxicord_interactions"
-version = "0.1.0"
-dependencies = [
- "ed25519-dalek",
- "hex",
- "http",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "oxicord_macros"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "serde",
- "serde_json",
- "syn 3.0.3",
-]
-
-[[package]]
-name = "oxicord_patterns"
-version = "0.1.0"
-dependencies = [
- "regex",
-]
-
-[[package]]
-name = "oxicord_rest"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "dotenvy",
- "futures-util",
- "http-body-util",
- "hyper",
- "hyper-rustls",
- "hyper-util",
- "js-sys",
- "oxicord_api_types",
- "oxicord_cdn",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "urlencoding",
- "worker",
-]
-
-[[package]]
-name = "oxicord_scripts"
-version = "0.1.0"
-dependencies = [
- "heck",
- "reqwest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "oxicord_snowflake"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "oxicord_utils"
-version = "0.1.0"
-dependencies = [
- "base64",
- "oxicord_snowflake",
-]
-
-[[package]]
-name = "oxicord_voice"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "fastrand",
- "futures-util",
- "oxicord_api_types",
- "oxicord_snowflake",
- "rustls",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tokio-tungstenite",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1424,6 +1237,208 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rscord"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "rscord_api_types",
+ "rscord_cache",
+ "rscord_collectors",
+ "rscord_gateway",
+ "rscord_rest",
+ "rscord_snowflake",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "rscord_api_types"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "bytes",
+ "jiff",
+ "rscord_macros",
+ "rscord_snowflake",
+ "serde",
+ "serde_json",
+ "urlencoding",
+]
+
+[[package]]
+name = "rscord_builders"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "rscord_api_types",
+ "rscord_snowflake",
+]
+
+[[package]]
+name = "rscord_cache"
+version = "0.1.0"
+dependencies = [
+ "dashmap",
+ "rscord_api_types",
+ "rscord_gateway",
+ "rscord_snowflake",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "rscord_cdn"
+version = "0.1.0"
+dependencies = [
+ "rscord_snowflake",
+ "url",
+]
+
+[[package]]
+name = "rscord_collectors"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "rscord_api_types",
+ "rscord_gateway",
+ "rscord_snowflake",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "rscord_formatters"
+version = "0.1.0"
+
+[[package]]
+name = "rscord_gateway"
+version = "0.1.0"
+dependencies = [
+ "dotenvy",
+ "fastrand",
+ "flate2",
+ "futures-util",
+ "rscord_api_types",
+ "rscord_rest",
+ "rscord_snowflake",
+ "rustls",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "zstd",
+]
+
+[[package]]
+name = "rscord_interactions"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "hex",
+ "http",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "rscord_macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "serde_json",
+ "syn 3.0.3",
+]
+
+[[package]]
+name = "rscord_patterns"
+version = "0.1.0"
+dependencies = [
+ "regex",
+]
+
+[[package]]
+name = "rscord_rest"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "dotenvy",
+ "futures-util",
+ "http-body-util",
+ "hyper",
+ "hyper-rustls",
+ "hyper-util",
+ "js-sys",
+ "rscord_api_types",
+ "rscord_cdn",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "urlencoding",
+ "worker",
+]
+
+[[package]]
+name = "rscord_scripts"
+version = "0.1.0"
+dependencies = [
+ "heck",
+ "reqwest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rscord_snowflake"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rscord_utils"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "rscord_snowflake",
+]
+
+[[package]]
+name = "rscord_voice"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "fastrand",
+ "futures-util",
+ "rscord_api_types",
+ "rscord_snowflake",
+ "rustls",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "tracing-subscriber",
+ "url",
 ]
 
 [[package]]
