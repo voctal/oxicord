@@ -39,4 +39,4 @@ rustls.workspace = true
 dotenvy.workspace = true
 tokio = { workspace = true, features = ["full", "test-util"] }
 tracing-subscriber.workspace = true
-rscord_rest.workspace = true
+rscord_rest = { path = "../rscord_rest" }
