@@ -10,9 +10,8 @@
 ## rscord_rest
 
 Library to interact with Discord REST API and CDN.
-Uses [hyper](https://crates.io/crates/hyper) by default. For Cloudflare Workers,
-enable the `cloudflare-workers` feature to use the Workers Fetch API. This
-feature takes precedence if both transports are enabled.
+Uses [hyper](https://crates.io/crates/hyper) by default. Cloudflare Workers support is
+disabled for now.
 
 ## Requests
 

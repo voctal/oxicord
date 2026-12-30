@@ -1,6 +1,7 @@
 [package]
 name = "rscord_voice"
 version.workspace = true
+publish = false
 categories.workspace = true
 keywords.workspace = true
 license.workspace = true

@@ -6,6 +6,8 @@ mod error;
 mod events;
 mod ratelimit;
 mod routing;
+// The `cloudflare-workers` feature is disabled for now, see `Cargo.toml`
+#[allow(unexpected_cfgs)]
 mod transport;
 
 pub use client::*;

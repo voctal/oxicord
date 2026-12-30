@@ -12,16 +12,18 @@ rust-version.workspace = true
 [features]
 default = ["hyper"]
 hyper = ["dep:http-body-util", "dep:hyper-rustls", "dep:hyper-util"]
-cloudflare-workers = ["dep:worker", "dep:futures-util", "dep:js-sys"]
+# TODO: disabled for now. To enable it again, uncomment this and its dependencies, and remove the
+# `allow(unexpected_cfgs)` in `src/lib.rs`.
+# cloudflare-workers = ["dep:worker", "dep:futures-util", "dep:js-sys"]
 
 [dependencies]
 rscord_cdn.workspace = true
 bytes.workspace = true
 http-body-util = { version = "0.1.4", optional = true }
 hyper = "1.11.0"
-futures-util = { version = "0.3", optional = true }
-js-sys = { version = "0.3", optional = true }
-worker = { version = "0.8", optional = true }
+# futures-util = { version = "0.3", optional = true }
+# js-sys = { version = "0.3", optional = true }
+# worker = { version = "0.8", optional = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 thiserror.workspace = true

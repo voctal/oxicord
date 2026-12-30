@@ -19,7 +19,7 @@ mod workers;
     all(feature = "hyper", not(target_arch = "wasm32")),
     feature = "cloudflare-workers"
 )))]
-compile_error!("enable either hyper or cloudflare-workers");
+compile_error!("enable the hyper feature (wasm32 is not supported for now)");
 
 /// Internal transport selected at compile time. Workers takes precedence when enabled.
 pub(crate) struct Transport {
