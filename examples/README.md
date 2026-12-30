@@ -1,3 +1,3 @@
 # Examples
 
-TODO when Oxicord is released
+TODO when Rscord is released

@@ -1,7 +1,7 @@
 ---
 layout: home
 hero:
-    name: Oxicord
+    name: Rscord
     text: Discord API libraries for Rust
     tagline: In development. Made to be performant, scalable and easy to use.
     actions:
@@ -10,7 +10,7 @@ hero:
           link: /introduction
         - theme: alt
           text: View on GitHub
-          link: https://github.com/voctal/oxicord
+          link: https://github.com/voctal/rscord
 features:
     - title: Bots
       details: Connect to the Discord gateway and handle events.

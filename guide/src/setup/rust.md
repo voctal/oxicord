@@ -1,6 +1,6 @@
 # Installation (Rust)
 
-If you already have Rust, check that it is up to date and go to the [next page](./oxicord.md). Oxicord needs **Rust 1.100 or newer**.
+If you already have Rust, check that it is up to date and go to the [next page](./rscord.md). Rscord needs **Rust 1.100 or newer**.
 
 ## Install Rust
 

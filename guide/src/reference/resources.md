@@ -1,9 +1,9 @@
 # Resources
 
-## Oxicord
+## Rscord
 
-- [Source code](https://github.com/voctal/oxicord)
-- [Issues](https://github.com/voctal/oxicord/issues)
+- [Source code](https://github.com/voctal/rscord)
+- [Issues](https://github.com/voctal/rscord/issues)
 - [Discord server](https://discord.gg/aWQYDpxRmG)
 
 ## Discord

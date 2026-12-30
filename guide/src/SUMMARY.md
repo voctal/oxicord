@@ -1,13 +1,13 @@
 # Introduction
 
-- [What is Oxicord?](./introduction.md)
+- [What is Rscord?](./introduction.md)
 - [Which crates do I need?](./introduction/crates.md)
 - [Project status](./introduction/status.md)
 
 # Getting Started
 
 - [Installation (Rust)](./setup/rust.md)
-- [Installation (Oxicord)](./setup/oxicord.md)
+- [Installation (Rscord)](./setup/rscord.md)
 - [Creating a Discord application](./setup/discord-application.md)
 
 # Build Your First App (guide)
