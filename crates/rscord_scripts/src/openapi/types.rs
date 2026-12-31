@@ -26,6 +26,12 @@ pub fn rust_type(name: &str, schema: &ParameterSchema) -> String {
         e if e.contains("message_id") => "MessageId",
         "role_id" | "include_roles" | "mentions_role_id" => "RoleId",
         "guild_scheduled_event_id" => "ScheduledEventId",
+        "exception_id"
+        | "guild_scheduled_event_exception_id"
+        | "guild_scheduled_event_exception_ids" => "ScheduledEventExceptionId",
+        "rule_id" => "AutoModerationRuleId",
+        "subscription_id" => "SubscriptionId",
+        "request_id" => "JoinRequestId",
         "sound_id" => "SoundboardSoundId",
         "sticker_id" => "StickerId",
         "pack_id" => "StickerPackId",
