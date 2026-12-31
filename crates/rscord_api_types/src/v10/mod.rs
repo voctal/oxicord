@@ -41,6 +41,8 @@ macro_rules! impl_message_helpers {
 mod generated;
 
 pub mod application;
+pub mod audit_log;
+pub mod auto_moderation;
 pub mod channel;
 pub mod components;
 pub mod embeds;
@@ -51,13 +53,20 @@ pub mod gateway;
 pub mod guild;
 pub mod interactions;
 pub mod invite;
+pub mod lobby;
 pub mod oauth2;
 pub mod permissions;
 pub mod poll;
 pub mod role;
+pub mod scheduled_event;
+pub mod soundboard;
+pub mod stage_instance;
 pub mod sticker;
+pub mod subscription;
 pub mod team;
+pub mod template;
 pub mod user;
+pub mod voice;
 pub mod webhook;
 
 pub use generated::routes;

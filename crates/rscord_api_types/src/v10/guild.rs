@@ -5,7 +5,7 @@ use rscord_macros::{
     DiscordBuilder, discord_bitflags, discord_enum, discord_str_enum, discord_type,
 };
 use rscord_snowflake::{
-    ApplicationId, ChannelId, EmojiId, GuildId, IntegrationId, OnboardingPromptId,
+    ApplicationId, ChannelId, EmojiId, GuildId, IntegrationId, JoinRequestId, OnboardingPromptId,
     OnboardingPromptOptionId, RoleId, UserId,
 };
 
@@ -1431,6 +1431,187 @@ pub struct RestUpdateGuildIncidentActionsBody {
     pub invites_disabled_until: Option<Option<Timestamp>>,
     /// When direct messages will be enabled again, up to 24 hours in the future. `null` disables the action.
     pub dms_disabled_until: Option<Option<Timestamp>>,
+}
+
+/// The new member welcome of a guild, also called the Server Guide.
+///
+/// See <https://support.discord.com/hc/en-us/articles/13497665141655-Server-Guide-FAQ>
+#[discord_type]
+pub struct ApiGuildNewMemberWelcome {
+    /// The id of the guild.
+    pub guild_id: GuildId,
+    /// Whether the Server Guide is enabled.
+    pub enabled: bool,
+    /// The message shown to the new members.
+    pub welcome_message: Option<ApiGuildWelcomeMessage>,
+    /// What the new members should do first.
+    pub new_member_actions: Vec<ApiGuildNewMemberAction>,
+    /// The channels shown as resources.
+    pub resource_channels: Vec<ApiGuildResourceChannel>,
+}
+
+/// The message of an [`ApiGuildNewMemberWelcome`]. Undocumented.
+#[discord_type]
+pub struct ApiGuildWelcomeMessage {
+    /// The members shown as the authors of the message.
+    pub author_ids: Vec<UserId>,
+    /// The content of the message.
+    pub message: String,
+}
+
+/// An action of an [`ApiGuildNewMemberWelcome`]. Undocumented.
+#[discord_type]
+pub struct ApiGuildNewMemberAction {
+    /// The channel of the action.
+    pub channel_id: ChannelId,
+    /// What must be done in the channel.
+    pub action_type: GuildNewMemberActionType,
+    /// The title of the action.
+    pub title: String,
+    /// The description of the action.
+    pub description: String,
+    /// The emoji of the action.
+    pub emoji: Option<ApiPartialEmoji>,
+    /// The icon hash of the action.
+    pub icon: Option<String>,
+}
+
+/// What must be done to complete an [`ApiGuildNewMemberAction`]. Undocumented.
+#[discord_enum(u8)]
+pub enum GuildNewMemberActionType {
+    /// View the channel.
+    View = 0,
+    /// Send a message in the channel.
+    Talk = 1,
+}
+
+/// A resource channel of an [`ApiGuildNewMemberWelcome`]. Undocumented.
+#[discord_type]
+pub struct ApiGuildResourceChannel {
+    /// The id of the channel.
+    pub channel_id: ChannelId,
+    /// The title of the resource.
+    pub title: String,
+    /// The description of the resource.
+    pub description: String,
+    /// The emoji of the resource.
+    pub emoji: Option<ApiPartialEmoji>,
+    /// The icon hash of the resource.
+    pub icon: Option<String>,
+}
+
+/// A request of a user to join a guild. Undocumented.
+#[discord_type]
+pub struct ApiGuildJoinRequest {
+    /// The id of the request.
+    pub id: JoinRequestId,
+    /// When the request was created.
+    pub created_at: Timestamp,
+    /// When the request was reviewed.
+    #[nullable]
+    pub reviewed_at: Option<Timestamp>,
+    /// The status of the request.
+    #[nullable]
+    pub application_status: Option<GuildJoinRequestStatus>,
+    /// Why the request was rejected, only set if it was.
+    #[nullable]
+    pub rejection_reason: Option<String>,
+    /// The id of the guild.
+    pub guild_id: GuildId,
+    /// The id of the user who wants to join.
+    pub user_id: UserId,
+    /// The user who wants to join.
+    pub user: Option<ApiUser>,
+    /// The answers to the join request form.
+    pub form_responses: Option<Vec<ApiGuildJoinRequestFormResponse>>,
+    /// The user who reviewed the request.
+    pub actioned_by_user: Option<ApiUser>,
+}
+
+/// The status of an [`ApiGuildJoinRequest`]. Undocumented.
+#[discord_str_enum(SCREAMING_SNAKE_CASE)]
+pub enum GuildJoinRequestStatus {
+    /// The form is not submitted yet.
+    Started,
+    /// Waiting for a review.
+    Submitted,
+    Rejected,
+    Approved,
+}
+
+/// A field of the form of an [`ApiGuildJoinRequest`], with its answer. Undocumented.
+#[discord_type]
+pub struct ApiGuildJoinRequestFormResponse {
+    /// The type of the field.
+    pub field_type: GuildJoinRequestFormFieldType,
+    /// Label shown above the field.
+    pub label: Option<String>,
+    /// Helper text shown below the label.
+    pub description: Option<String>,
+    /// Whether the field must be filled in.
+    pub required: Option<bool>,
+    /// Text shown in the empty input.
+    pub placeholder: Option<String>,
+    /// The choices of a `MultipleChoice` field.
+    pub choices: Option<Vec<String>>,
+    /// The terms of a `Terms` field.
+    pub values: Option<Vec<String>>,
+    /// The answer.
+    pub response: Option<GuildJoinRequestFormAnswer>,
+}
+
+/// The type of an [`ApiGuildJoinRequestFormResponse`]. Undocumented.
+#[discord_str_enum(SCREAMING_SNAKE_CASE)]
+pub enum GuildJoinRequestFormFieldType {
+    Terms,
+    TextInput,
+    Paragraph,
+    MultipleChoice,
+}
+
+/// The answer to an [`ApiGuildJoinRequestFormResponse`]. Undocumented.
+#[derive(Debug, Clone, PartialEq, ::serde::Serialize, ::serde::Deserialize)]
+#[serde(untagged)]
+pub enum GuildJoinRequestFormAnswer {
+    /// Whether the terms are accepted.
+    Accepted(bool),
+    /// The index of the selected choice.
+    Choice(u32),
+    /// The text of a `TextInput` or `Paragraph` field.
+    Text(String),
+}
+
+/// Query string of [`Route::GetGuildJoinRequests`](crate::v10::routes::Route::GetGuildJoinRequests). Undocumented.
+#[discord_type]
+#[derive(DiscordBuilder)]
+pub struct RestGetGuildJoinRequestsQuery {
+    /// Requests with this status.
+    pub status: Option<GuildJoinRequestStatus>,
+    /// Max number of requests to return (1-100).
+    pub limit: Option<u8>,
+    /// Requests before this id.
+    pub before: Option<JoinRequestId>,
+    /// Requests after this id.
+    pub after: Option<JoinRequestId>,
+}
+
+/// Response of [`Route::GetGuildJoinRequests`](crate::v10::routes::Route::GetGuildJoinRequests). Undocumented.
+#[discord_type]
+pub struct RestGetGuildJoinRequestsResponse {
+    /// The total number of requests.
+    pub total: Option<u32>,
+    /// The requests.
+    pub guild_join_requests: Option<Vec<ApiGuildJoinRequest>>,
+}
+
+/// Body of [`Route::ActionGuildJoinRequest`](crate::v10::routes::Route::ActionGuildJoinRequest). Undocumented.
+#[discord_type]
+#[derive(DiscordBuilder)]
+pub struct RestActionGuildJoinRequestBody {
+    /// [`Approved`](GuildJoinRequestStatus::Approved) or [`Rejected`](GuildJoinRequestStatus::Rejected).
+    pub action: GuildJoinRequestStatus,
+    /// Why the request is rejected (max 160 characters).
+    pub rejection_reason: Option<String>,
 }
 
 #[cfg(test)]

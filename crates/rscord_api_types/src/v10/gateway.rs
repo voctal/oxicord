@@ -2,6 +2,8 @@
 
 use crate::v10::{
     application::{ApiPartialApplication, ApplicationFlags},
+    audit_log::ApiAuditLogEntry,
+    auto_moderation::{ApiAutoModerationAction, AutoModerationTriggerType},
     channel::{ApiChannel, ApiMessage, ApiThreadMember, ChannelType, ReactionType},
     emoji::{ApiEmoji, ApiPartialEmoji},
     guild::{
@@ -9,14 +11,18 @@ use crate::v10::{
     },
     invite::InviteTargetType,
     role::ApiRole,
+    scheduled_event::ApiGuildScheduledEvent,
+    soundboard::ApiSoundboardSound,
+    stage_instance::ApiStageInstance,
     sticker::ApiSticker,
     user::{ApiUser, PresenceStatus},
+    voice::ApiVoiceState,
 };
 use jiff::Timestamp;
 use rscord_macros::{discord_bitflags, discord_enum, discord_str_enum, discord_type};
 use rscord_snowflake::{
-    ApplicationId, ChannelId, EmojiId, GuildId, IntegrationId, MessageId, RoleId, ScheduledEventId,
-    UserId,
+    ApplicationId, AutoModerationRuleId, ChannelId, EmojiId, GuildId, IntegrationId, MessageId,
+    RoleId, ScheduledEventExceptionId, ScheduledEventId, SoundboardSoundId, UserId,
 };
 use serde::Serialize;
 
@@ -1091,7 +1097,7 @@ pub struct GatewayGuildCreateAvailable {
     pub member_count: u32,
     /// Voice states for members currently in voice channels. These objects omit `guild_id`.
     #[serde(default)]
-    pub voice_states: Vec<serde_json::Value>,
+    pub voice_states: Vec<ApiVoiceState>,
     /// Members included with this guild payload.
     #[serde(default)]
     pub members: Vec<ApiGuildMember>,
@@ -1102,17 +1108,20 @@ pub struct GatewayGuildCreateAvailable {
     #[serde(default)]
     pub threads: Vec<ApiChannel>,
     /// Presence updates included with this guild payload.
+    ///
+    /// They are not parsed, as Discord doesn't validate them and an invalid one would discard the whole guild.
+    /// Use [`GatewayPresenceUpdate`] to parse them.
     #[serde(default)]
     pub presences: Vec<serde_json::Value>,
     /// Stage instances included with this guild payload.
     #[serde(default)]
-    pub stage_instances: Vec<serde_json::Value>,
+    pub stage_instances: Vec<ApiStageInstance>,
     /// Scheduled events included with this guild payload.
     #[serde(default)]
-    pub guild_scheduled_events: Vec<serde_json::Value>,
+    pub guild_scheduled_events: Vec<ApiGuildScheduledEvent>,
     /// Soundboard sounds included with this guild payload.
     #[serde(default)]
-    pub soundboard_sounds: Vec<serde_json::Value>,
+    pub soundboard_sounds: Vec<ApiSoundboardSound>,
 }
 
 /// The `d` payload of a `MESSAGE_CREATE` dispatch event.
@@ -1336,10 +1345,105 @@ pub struct GatewayGuildRoleDelete {
     pub role_id: RoleId,
 }
 
+/// Payload of AUTO_MODERATION_ACTION_EXECUTION.
+///
+/// See <https://docs.discord.com/developers/events/gateway-events#auto-moderation-action-execution>
+#[discord_type]
+pub struct GatewayAutoModerationActionExecution {
+    /// ID of the guild in which action was executed.
+    pub guild_id: GuildId,
+    /// Action which was executed.
+    pub action: ApiAutoModerationAction,
+    /// ID of the rule which action belongs to.
+    pub rule_id: AutoModerationRuleId,
+    /// Trigger type of rule which was triggered.
+    pub rule_trigger_type: AutoModerationTriggerType,
+    /// ID of the user which generated the content which triggered the rule.
+    pub user_id: UserId,
+    /// ID of the channel in which user content was posted.
+    pub channel_id: Option<ChannelId>,
+    /// ID of any user message which content belongs to. Missing if the message was blocked.
+    pub message_id: Option<MessageId>,
+    /// ID of any system auto moderation messages posted as a result of this action.
+    pub alert_system_message_id: Option<MessageId>,
+    /// User-generated text content. Requires the `MESSAGE_CONTENT` intent.
+    #[serde(default)]
+    pub content: String,
+    /// Word or phrase configured in the rule that triggered the rule.
+    #[nullable]
+    pub matched_keyword: Option<String>,
+    /// Substring in content that triggered the rule. Requires the `MESSAGE_CONTENT` intent.
+    pub matched_content: Option<String>,
+}
+
+/// Payload of GUILD_AUDIT_LOG_ENTRY_CREATE.
+///
+/// See <https://docs.discord.com/developers/events/gateway-events#guild-audit-log-entry-create>
+#[discord_type]
+pub struct GatewayGuildAuditLogEntryCreate {
+    #[serde(flatten)]
+    pub entry: ApiAuditLogEntry,
+    pub guild_id: GuildId,
+}
+
+/// Payload of GUILD_SOUNDBOARD_SOUND_DELETE.
+///
+/// See <https://docs.discord.com/developers/events/gateway-events#guild-soundboard-sound-delete>
+#[discord_type]
+pub struct GatewayGuildSoundboardSoundDelete {
+    pub sound_id: SoundboardSoundId,
+    pub guild_id: GuildId,
+}
+
+/// Payload shared by GUILD_SOUNDBOARD_SOUNDS_UPDATE and SOUNDBOARD_SOUNDS.
+///
+/// See <https://docs.discord.com/developers/events/gateway-events#guild-soundboard-sounds-update>
+#[discord_type]
+pub struct GatewayGuildSoundboardSounds {
+    pub soundboard_sounds: Vec<ApiSoundboardSound>,
+    pub guild_id: GuildId,
+}
+
+/// Payload of VOICE_CHANNEL_EFFECT_SEND.
+///
+/// See <https://docs.discord.com/developers/events/gateway-events#voice-channel-effect-send>
+#[discord_type]
+pub struct GatewayVoiceChannelEffectSend {
+    /// ID of the channel the effect was sent in.
+    pub channel_id: ChannelId,
+    /// ID of the guild the effect was sent in.
+    pub guild_id: GuildId,
+    /// ID of the user who sent the effect.
+    pub user_id: UserId,
+    /// The emoji sent, for emoji reaction and soundboard effects.
+    pub emoji: Option<ApiPartialEmoji>,
+    /// The type of emoji animation, for emoji reaction and soundboard effects.
+    pub animation_type: Option<GatewayVoiceChannelEffectAnimationType>,
+    /// The ID of the emoji animation, for emoji reaction and soundboard effects.
+    pub animation_id: Option<u64>,
+    /// The ID of the soundboard sound, for soundboard effects.
+    pub sound_id: Option<SoundboardSoundId>,
+    /// The volume of the soundboard sound, from 0 to 1, for soundboard effects.
+    pub sound_volume: Option<f64>,
+}
+
+/// The animation of a [`GatewayVoiceChannelEffectSend`].
+///
+/// See <https://docs.discord.com/developers/events/gateway-events#voice-channel-effect-send-animation-types>
+#[discord_enum(u8)]
+pub enum GatewayVoiceChannelEffectAnimationType {
+    /// A fun animation, sent by a Nitro subscriber.
+    Premium = 0,
+    /// The standard animation.
+    Basic = 1,
+}
+
 /// Payload shared by scheduled event user add and remove.
 #[discord_type]
 pub struct GatewayScheduledEventUser {
     pub guild_scheduled_event_id: ScheduledEventId,
+    /// The occurrence the user responded to, if it isn't for the whole event.
+    pub guild_scheduled_event_exception_id: Option<ScheduledEventExceptionId>,
     pub user_id: UserId,
     pub guild_id: GuildId,
 }
@@ -1508,7 +1612,8 @@ pub struct GatewayClientStatus {
 #[discord_type]
 pub struct GatewayPresenceUpdate {
     pub user: GatewayPresenceUser,
-    pub guild_id: GuildId,
+    /// Missing from the presences of `GUILD_CREATE` and `GUILD_MEMBERS_CHUNK`.
+    pub guild_id: Option<GuildId>,
     pub status: PresenceStatus,
     /// User's current activities.
     pub activities: Vec<GatewayActivity>,

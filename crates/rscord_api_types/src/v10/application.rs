@@ -8,6 +8,7 @@ use rscord_macros::{
 use rscord_snowflake::{ApplicationId, ChannelId, GuildId, SkuId, UserId};
 
 use crate::v10::{
+    channel::ApiAttachment,
     guild::ApiPartialGuild,
     interactions::{ApplicationIntegrationType, LocalizationMap},
     oauth2::OAuth2Scope,
@@ -342,4 +343,13 @@ impl std::str::FromStr for ApplicationFlags {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         value.parse::<u64>().map(Self::from_bits_retain)
     }
+}
+
+/// Response of [`Route::UploadApplicationAttachment`](crate::v10::routes::Route::UploadApplicationAttachment).
+///
+/// See <https://docs.discord.com/developers/activities/overview>
+#[discord_type]
+pub struct RestUploadApplicationAttachmentResponse {
+    /// The uploaded file, it is ephemeral.
+    pub attachment: ApiAttachment,
 }

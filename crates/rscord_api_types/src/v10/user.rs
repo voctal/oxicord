@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use rscord_macros::{
     DiscordBuilder, discord_bitflags, discord_enum, discord_str_enum, discord_type,
 };
-use rscord_snowflake::{GuildId, IntegrationId, SkuId, UserId};
+use rscord_snowflake::{ApplicationId, GuildId, IntegrationId, SkuId, UserId};
 
 use crate::v10::{
     guild::{
@@ -313,6 +313,8 @@ pub struct ApiPartialGuildIntegration {
     pub expire_behavior: Option<GuildIntegrationExpireBehavior>,
     /// Integration account information.
     pub account: Option<ApiGuildIntegrationAccount>,
+    /// Id of the application of the integration, only in audit logs.
+    pub application_id: Option<ApplicationId>,
 }
 
 /// The service of an [`ApiConnection`].

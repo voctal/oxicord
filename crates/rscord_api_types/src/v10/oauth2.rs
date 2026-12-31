@@ -2,6 +2,7 @@
 
 use jiff::Timestamp;
 use rscord_macros::{discord_str_enum, discord_type};
+use rscord_snowflake::UserId;
 
 use crate::v10::{application::ApiPartialApplication, user::ApiUser};
 
@@ -137,4 +138,54 @@ pub struct RestGetMyOauth2AuthorizationResponse {
     pub expires: Timestamp,
     /// The user who has authorized, if the user has authorized with the `identify` scope.
     pub user: Option<ApiUser>,
+}
+
+/// Response of [`Route::GetPublicKeys`](crate::v10::routes::Route::GetPublicKeys).
+///
+/// See <https://docs.discord.com/developers/topics/oauth2#openid-connect>
+#[discord_type]
+pub struct RestGetPublicKeysResponse {
+    /// The keys verifying the id tokens signed by Discord.
+    pub keys: Vec<ApiOAuth2Key>,
+}
+
+/// A public key of Discord, as a JSON Web Key.
+///
+/// See <https://docs.discord.com/developers/topics/oauth2#openid-connect>
+#[discord_type]
+pub struct ApiOAuth2Key {
+    /// The key type.
+    pub kty: String,
+    /// What the key is used for.
+    #[serde(rename = "use")]
+    pub usage: String,
+    /// The key id.
+    pub kid: String,
+    /// The modulus of the key.
+    pub n: String,
+    /// The exponent of the key.
+    pub e: String,
+    /// The algorithm of the key.
+    pub alg: String,
+}
+
+/// Response of [`Route::GetOpenidConnectUserinfo`](crate::v10::routes::Route::GetOpenidConnectUserinfo).
+///
+/// See <https://docs.discord.com/developers/topics/oauth2#openid-connect>
+#[discord_type]
+pub struct RestGetOpenidConnectUserinfoResponse {
+    /// The id of the user.
+    pub sub: UserId,
+    /// The email of the user. Requires the `email` scope.
+    pub email: Option<String>,
+    /// Whether the email is verified. Requires the `email` scope.
+    pub email_verified: Option<bool>,
+    /// The username of the user. Requires the `identify` scope.
+    pub preferred_username: Option<String>,
+    /// The display name of the user. Requires the `identify` scope.
+    pub nickname: Option<String>,
+    /// The URL of the avatar of the user. Requires the `identify` scope.
+    pub picture: Option<String>,
+    /// The locale of the user. Requires the `identify` scope.
+    pub locale: Option<String>,
 }

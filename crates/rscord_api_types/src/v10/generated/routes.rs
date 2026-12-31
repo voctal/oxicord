@@ -10,7 +10,7 @@ pub enum Route<'a> {
     /// `PATCH /guilds/{guild_id}/requests/{request_id}`
     ActionGuildJoinRequest {
         guild_id: GuildId,
-        request_id: AnyId,
+        request_id: JoinRequestId,
     },
     /// `PUT /channels/{channel_id}/recipients/{user_id}`
     AddGroupDmUser {
@@ -245,7 +245,7 @@ pub enum Route<'a> {
     /// `DELETE /guilds/{guild_id}/auto-moderation/rules/{rule_id}`
     DeleteAutoModerationRule {
         guild_id: GuildId,
-        rule_id: AnyId,
+        rule_id: AutoModerationRuleId,
     },
     /// `DELETE /channels/{channel_id}`
     DeleteChannel {
@@ -307,7 +307,7 @@ pub enum Route<'a> {
     DeleteGuildScheduledEventException {
         guild_id: GuildId,
         guild_scheduled_event_id: ScheduledEventId,
-        exception_id: AnyId,
+        exception_id: ScheduledEventExceptionId,
     },
     /// `DELETE /guilds/{guild_id}/soundboard-sounds/{sound_id}`
     DeleteGuildSoundboardSound {
@@ -461,7 +461,7 @@ pub enum Route<'a> {
     /// `GET /guilds/{guild_id}/auto-moderation/rules/{rule_id}`
     GetAutoModerationRule {
         guild_id: GuildId,
-        rule_id: AnyId,
+        rule_id: AutoModerationRuleId,
     },
     /// `GET /gateway/bot`
     GetBotGateway,
@@ -648,7 +648,7 @@ pub enum Route<'a> {
     /// `GET /skus/{sku_id}/subscriptions/{subscription_id}`
     GetSkuSubscription {
         sku_id: SkuId,
-        subscription_id: AnyId,
+        subscription_id: SubscriptionId,
     },
     /// `GET /skus/{sku_id}/subscriptions`
     GetSkuSubscriptions {
@@ -795,7 +795,7 @@ pub enum Route<'a> {
     ListGuildScheduledEventExceptionUsers {
         guild_id: GuildId,
         guild_scheduled_event_id: ScheduledEventId,
-        guild_scheduled_event_exception_id: AnyId,
+        guild_scheduled_event_exception_id: ScheduledEventExceptionId,
     },
     /// `GET /guilds/{guild_id}/scheduled-events/{guild_scheduled_event_id}/users`
     ListGuildScheduledEventUsers {
@@ -944,7 +944,7 @@ pub enum Route<'a> {
     /// `PATCH /guilds/{guild_id}/auto-moderation/rules/{rule_id}`
     UpdateAutoModerationRule {
         guild_id: GuildId,
-        rule_id: AnyId,
+        rule_id: AutoModerationRuleId,
     },
     /// `PATCH /channels/{channel_id}`
     UpdateChannel {
@@ -988,7 +988,7 @@ pub enum Route<'a> {
     UpdateGuildScheduledEventException {
         guild_id: GuildId,
         guild_scheduled_event_id: ScheduledEventId,
-        exception_id: AnyId,
+        exception_id: ScheduledEventExceptionId,
     },
     /// `PATCH /guilds/{guild_id}/soundboard-sounds/{sound_id}`
     UpdateGuildSoundboardSound {
@@ -2670,7 +2670,7 @@ impl Display for Route<'_> {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CountGuildScheduledEventUsersQuery<'a> {
-    pub guild_scheduled_event_exception_ids: Option<&'a [AnyId]>,
+    pub guild_scheduled_event_exception_ids: Option<&'a [ScheduledEventExceptionId]>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

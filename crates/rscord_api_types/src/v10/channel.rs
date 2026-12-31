@@ -1924,6 +1924,84 @@ pub struct RestListPinsResponse {
     pub has_more: bool,
 }
 
+/// Query string of [`Route::ThreadSearch`](crate::v10::routes::Route::ThreadSearch). Undocumented.
+#[discord_type]
+#[derive(DiscordBuilder)]
+pub struct RestThreadSearchQuery {
+    /// Threads whose name matches (max 100 characters).
+    pub name: Option<String>,
+    /// Max number of words to skip between matching tokens in the search `name` (max 100).
+    pub slop: Option<u8>,
+    /// Threads with an id greater than this.
+    pub min_id: Option<ChannelId>,
+    /// Threads with an id less than this.
+    pub max_id: Option<ChannelId>,
+    /// Threads with these tags.
+    pub tag: Option<Vec<ForumTagId>>,
+    /// Whether all the tags are required.
+    pub tag_setting: Option<ThreadSearchTagSetting>,
+    /// Whether the threads are archived.
+    pub archived: Option<bool>,
+    /// How the threads are sorted.
+    pub sort_by: Option<ThreadSearchSortMode>,
+    /// The direction to sort.
+    pub sort_order: Option<ThreadSearchSortOrder>,
+    /// Max number of threads to return (1-25).
+    pub limit: Option<u8>,
+    /// Number of threads to skip (max 9975).
+    pub offset: Option<u16>,
+}
+
+/// How the tags of a thread search are matched. Undocumented.
+#[discord_str_enum]
+pub enum ThreadSearchTagSetting {
+    /// Threads must have every tag.
+    MatchAll,
+    /// Threads must have at least one of the tags.
+    MatchSome,
+}
+
+/// How the results of a thread search are sorted. Undocumented.
+#[discord_str_enum]
+pub enum ThreadSearchSortMode {
+    Relevance,
+    CreationTime,
+    LastMessageTime,
+    ArchiveTime,
+}
+
+/// The direction to sort a thread search. Undocumented.
+#[discord_str_enum]
+pub enum ThreadSearchSortOrder {
+    Asc,
+    Desc,
+}
+
+/// Response of [`Route::ThreadSearch`](crate::v10::routes::Route::ThreadSearch). Undocumented.
+#[derive(Debug, Clone, PartialEq, ::serde::Serialize, ::serde::Deserialize)]
+#[serde(untagged)]
+pub enum RestThreadSearchResponse {
+    /// The result of the search.
+    Result(ApiThreadSearchResult),
+    /// The channel is not indexed yet, the request must be retried later.
+    IndexNotReady(ApiMessageSearchIndexNotReady),
+}
+
+/// The result of a thread search. Undocumented.
+#[discord_type]
+pub struct ApiThreadSearchResult {
+    /// The threads that match the query.
+    pub threads: Vec<ApiChannel>,
+    /// A thread member object for each returned thread the current user has joined.
+    pub members: Vec<ApiThreadMember>,
+    /// Whether there are more threads matching the query.
+    pub has_more: bool,
+    /// The first message of the threads.
+    pub first_messages: Option<Vec<ApiMessage>>,
+    /// The total number of results that match the query.
+    pub total_results: u64,
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};

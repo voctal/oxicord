@@ -2,11 +2,11 @@
 
 use jiff::Timestamp;
 use rscord_macros::{DiscordBuilder, discord_bitflags, discord_enum, discord_type};
-use rscord_snowflake::ScheduledEventId;
+use rscord_snowflake::{ScheduledEventId, UserId};
 
 use crate::v10::{
     application::ApiPartialApplication, channel::ApiPartialChannel, guild::ApiPartialGuild,
-    role::ApiPartialRole, user::ApiUser,
+    role::ApiPartialRole, scheduled_event::ApiGuildScheduledEvent, user::ApiUser,
 };
 
 /// An invite, a code that adds a user to a guild or a group DM.
@@ -38,9 +38,8 @@ pub struct ApiInvite {
     pub approximate_member_count: Option<u32>,
     /// The expiration date of this invite.
     pub expires_at: Option<Timestamp>,
-    // TODO: needs `guild_scheduled_event.rs`
-    // /// Guild scheduled event data, only included if `guild_scheduled_event_id` contains a valid guild scheduled event id.
-    // pub guild_scheduled_event: Option<ApiGuildScheduledEvent>,
+    /// Guild scheduled event data, only included if `guild_scheduled_event_id` contains a valid guild scheduled event id.
+    pub guild_scheduled_event: Option<ApiGuildScheduledEvent>,
     /// [Guild invite flags](https://docs.discord.com/developers/resources/invite#invite-object-guild-invite-flags) for guild invites.
     pub flags: Option<InviteFlags>,
     /// The roles assigned to the user upon accepting the invite.
@@ -106,4 +105,63 @@ pub struct RestInviteResolveQuery {
     pub with_counts: Option<bool>,
     /// The guild scheduled event to include with the invite.
     pub guild_scheduled_event_id: Option<ScheduledEventId>,
+}
+
+/// Body of [`Route::BulkAddInviteTargetUsers`](crate::v10::routes::Route::BulkAddInviteTargetUsers).
+///
+/// See <https://docs.discord.com/developers/resources/invite#bulk-add-target-users>
+#[discord_type]
+#[derive(DiscordBuilder)]
+pub struct RestBulkAddInviteTargetUsersBody {
+    /// The ids of the users to add, max of 1000 users.
+    pub user_ids: Vec<UserId>,
+}
+
+/// Body of [`Route::BulkRemoveInviteTargetUsers`](crate::v10::routes::Route::BulkRemoveInviteTargetUsers).
+///
+/// See <https://docs.discord.com/developers/resources/invite#bulk-remove-target-users>
+#[discord_type]
+#[derive(DiscordBuilder)]
+pub struct RestBulkRemoveInviteTargetUsersBody {
+    /// The ids of the users to remove, max of 1000 users.
+    pub user_ids: Vec<UserId>,
+}
+
+/// Response of [`Route::GetInviteTargetUsersJobStatus`](crate::v10::routes::Route::GetInviteTargetUsersJobStatus).
+///
+/// The CSV of the target users of an invite is processed asynchronously.
+///
+/// See <https://docs.discord.com/developers/resources/invite#get-target-users-job-status>
+#[discord_type]
+pub struct RestGetInviteTargetUsersJobStatusResponse {
+    /// The status of the job processing the target users.
+    pub status: InviteTargetUsersJobStatus,
+    /// The total number of users in the provided list.
+    pub total_users: u32,
+    /// The number of users processed so far.
+    pub processed_users: u32,
+    /// When the job was created.
+    #[nullable]
+    pub created_at: Option<Timestamp>,
+    /// When the job was successfully completed.
+    #[nullable]
+    pub completed_at: Option<Timestamp>,
+    /// The error message if the job failed.
+    #[nullable]
+    pub error_message: Option<String>,
+}
+
+/// The status of the job processing the target users of an invite.
+///
+/// See <https://docs.discord.com/developers/resources/invite#get-target-users-job-status-status-codes>
+#[discord_enum(u8)]
+pub enum InviteTargetUsersJobStatus {
+    /// The default value.
+    Unspecified = 0,
+    /// The job is still being processed.
+    Processing = 1,
+    /// The job has been completed successfully.
+    Completed = 2,
+    /// The job has failed, see [`RestGetInviteTargetUsersJobStatusResponse::error_message`].
+    Failed = 3,
 }
