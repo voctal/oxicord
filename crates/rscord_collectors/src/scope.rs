@@ -226,8 +226,42 @@ impl<'a> Target<'a> {
             }
             Data::IntegrationDelete(e) => ids(Some(e.guild_id), None, None, None),
             Data::ApplicationCommandPermissionsUpdate(e) => ids(Some(e.guild_id), None, None, None),
-            Data::PresenceUpdate(e) => ids(Some(e.guild_id), None, None, Some(e.user.id)),
+            Data::PresenceUpdate(e) => ids(e.guild_id, None, None, Some(e.user.id)),
             Data::UserUpdate(e) => ids(None, None, None, Some(e.id)),
+            Data::VoiceStateUpdate(e) => ids(e.guild_id, e.channel_id, None, Some(e.user_id)),
+            Data::VoiceChannelEffectSend(e) => {
+                ids(Some(e.guild_id), Some(e.channel_id), None, Some(e.user_id))
+            }
+            Data::StageInstanceCreate(e)
+            | Data::StageInstanceUpdate(e)
+            | Data::StageInstanceDelete(e) => ids(Some(e.guild_id), Some(e.channel_id), None, None),
+            Data::GuildScheduledEventCreate(e)
+            | Data::GuildScheduledEventUpdate(e)
+            | Data::GuildScheduledEventDelete(e) => {
+                ids(Some(e.guild_id), e.channel_id, None, e.creator_id)
+            }
+            Data::GuildSoundboardSoundCreate(e) | Data::GuildSoundboardSoundUpdate(e) => {
+                ids(e.guild_id, None, None, None)
+            }
+            Data::GuildSoundboardSoundDelete(e) => ids(Some(e.guild_id), None, None, None),
+            Data::GuildSoundboardSoundsUpdate(e) | Data::SoundboardSounds(e) => {
+                ids(Some(e.guild_id), None, None, None)
+            }
+            Data::AutoModerationRuleCreate(e)
+            | Data::AutoModerationRuleUpdate(e)
+            | Data::AutoModerationRuleDelete(e) => {
+                ids(Some(e.guild_id), None, None, Some(e.creator_id))
+            }
+            Data::AutoModerationActionExecution(e) => ids(
+                Some(e.guild_id),
+                e.channel_id,
+                e.message_id,
+                Some(e.user_id),
+            ),
+            Data::GuildAuditLogEntryCreate(e) => ids(Some(e.guild_id), None, None, e.entry.user_id),
+            Data::SubscriptionCreate(e)
+            | Data::SubscriptionUpdate(e)
+            | Data::SubscriptionDelete(e) => ids(None, None, None, Some(e.user_id)),
             // The others are not about a guild, a channel, a message or a user.
             _ => Self::default(),
         }
