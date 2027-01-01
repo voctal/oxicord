@@ -272,3 +272,37 @@ impl Rest {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::TcpListener,
+    };
+
+    #[tokio::test]
+    async fn sends_requests_to_an_http_url() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/api", listener.local_addr().unwrap());
+        let rest = RestBuilder::default().token("token").api(url).build();
+
+        let server = async {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") {
+                assert_ne!(stream.read_buf(&mut request).await.unwrap(), 0);
+            }
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n42")
+                .await
+                .unwrap();
+            String::from_utf8(request).unwrap()
+        };
+        let (request, response) =
+            tokio::join!(server, rest.request().get("/gateway").send::<u32>());
+
+        assert_eq!(response.unwrap(), 42);
+        assert!(request.starts_with("GET /api/v10/gateway HTTP/1.1\r\n"));
+    }
+}

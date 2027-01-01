@@ -5,7 +5,7 @@ use hyper::Method;
 use serde::Serialize;
 use urlencoding::encode;
 
-use crate::MultipartForm;
+use crate::{MultipartForm, RatelimitPolicy};
 
 /// A request's data to the Discord API.
 #[derive(Clone, Debug)]
@@ -25,6 +25,13 @@ pub struct Request {
     pub(crate) body_error: Option<Arc<serde_json::Error>>,
     pub(crate) query_error: Option<String>,
     pub audit_log_reason: Option<String>,
+    /// What to do when this request is rate limited. `None` uses the default of the client.
+    ///
+    /// See [`RatelimitPolicy`].
+    pub ratelimit_policy: Option<RatelimitPolicy>,
+    /// How many times this request can be retried. `None` uses
+    /// [`RestBuilder::max_retries`](crate::RestBuilder::max_retries).
+    pub max_retries: Option<u32>,
     /// Query string params, in insertion order.
     ///
     /// Not a map because the same key can be added more than once.
@@ -43,6 +50,8 @@ impl Request {
             body_error: None,
             query_error: None,
             audit_log_reason: None,
+            ratelimit_policy: None,
+            max_retries: None,
             query: Vec::new(),
         }
     }
@@ -104,6 +113,20 @@ impl Request {
     /// Sets the `X-Audit-Log-Reason` header for this request.
     pub fn reason(mut self, reason: impl Into<String>) -> Self {
         self.audit_log_reason = Some(reason.into());
+        self
+    }
+
+    /// Sets what to do when this request is rate limited.
+    ///
+    /// See [`RatelimitPolicy`].
+    pub fn ratelimit(mut self, policy: RatelimitPolicy) -> Self {
+        self.ratelimit_policy = Some(policy);
+        self
+    }
+
+    /// Sets how many times this request can be retried, instead of the default of the client.
+    pub fn retries(mut self, retries: u32) -> Self {
+        self.max_retries = Some(retries);
         self
     }
 

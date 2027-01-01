@@ -4,7 +4,7 @@ use bytes::Bytes;
 use hyper::Method;
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{Request, Rest, RestError};
+use crate::{RatelimitPolicy, Request, Rest, RestError};
 
 /// Creates requests using the configured REST client.
 #[derive(Clone, Copy)]
@@ -119,6 +119,31 @@ impl RequestBuilder<'_> {
         self
     }
 
+    /// Sets what to do when this request is rate limited.
+    ///
+    /// See [`RatelimitPolicy`].
+    pub fn ratelimit(mut self, policy: RatelimitPolicy) -> Self {
+        self.request = self.request.ratelimit(policy);
+        self
+    }
+
+    /// Sets how many times this request can be retried, instead of the default of the client.
+    pub fn retries(mut self, retries: u32) -> Self {
+        self.request = self.request.retries(retries);
+        self
+    }
+
+    /// Marks the query as invalid. The error is returned when sending.
+    pub fn invalid_query(mut self, error: impl Into<String>) -> Self {
+        self.request.query_error = Some(error.into());
+        self
+    }
+
+    /// The request that will be sent.
+    pub fn as_request(&self) -> &Request {
+        &self.request
+    }
+
     /// Sends the request and deserializes its response.
     pub async fn send<T: DeserializeOwned>(self) -> Result<T, RestError> {
         self.rest.execute(self.request).await
@@ -153,6 +178,33 @@ mod tests {
             builder.request.body.as_deref(),
             Some(&b"{\"name\":\"general\"}"[..])
         );
+    }
+
+    #[test]
+    fn stores_the_ratelimit_policy_and_the_retries() {
+        let rest = Rest::without_token();
+        let builder = rest.request().get("/users/@me");
+        assert_eq!(builder.as_request().ratelimit_policy, None);
+        assert_eq!(builder.as_request().max_retries, None);
+
+        let builder = builder.ratelimit(RatelimitPolicy::Fail).retries(0);
+        assert_eq!(
+            builder.as_request().ratelimit_policy,
+            Some(RatelimitPolicy::Fail)
+        );
+        assert_eq!(builder.as_request().max_retries, Some(0));
+    }
+
+    #[tokio::test]
+    async fn invalid_queries_fail_before_sending() {
+        let rest = Rest::without_token();
+        let result = rest
+            .request()
+            .get("/users/@me")
+            .invalid_query("missing")
+            .send_raw()
+            .await;
+        assert!(matches!(result, Err(RestError::Query(error)) if error == "missing"));
     }
 
     #[test]

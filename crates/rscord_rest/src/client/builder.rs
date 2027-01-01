@@ -98,6 +98,9 @@ impl RestBuilder {
         self
     }
 
+    /// Sets the base URL of the API, for example to use an HTTP proxy.
+    ///
+    /// With an `http://` URL, the token is sent unencrypted.
     pub fn api(mut self, base: impl Into<String>) -> Self {
         self.api_base = base.into();
         self

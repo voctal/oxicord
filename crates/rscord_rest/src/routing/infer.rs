@@ -1,56 +1,47 @@
-//! Heuristic bucket-route inference, used by [`crate::Request::raw`] for paths that dont
-//! have a constructor.
+//! Heuristic bucket-route inference, used by [`crate::Request::raw`] because a request can be
+//! made with any path.
 //!
-//! Numeric path segments are normalized to `:id` so requests to the same resource share a
-//! bucket.
+//! Everything that changes between two requests to the same endpoint (IDs, tokens, emojis, codes)
+//! is replaced by a placeholder, so they share a bucket. Only the major parameter is kept.
 
-const MAJOR_RESOURCES: [&str; 3] = ["channels", "guilds", "webhooks"];
+use crate::ratelimit::BURST_MAJOR_ID_KEY;
 
 /// Returns `(bucket_route, major_parameter)` for a path, e.g.
 /// `/channels/123/messages/456` -> `("channels/123/messages/:id", "123")`.
+///
+/// The major parameters are the ones of the top-level resources listed by Discord: channels,
+/// guilds and webhooks (with their token).
+///
+/// See <https://docs.discord.com/developers/topics/rate-limits>
 pub(crate) fn infer_route(path: &str) -> (String, String) {
-    let segments: Vec<&str> = path
-        .trim_start_matches('/')
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .collect();
+    let path = path.split(['?', '#']).next().unwrap_or_default();
+    let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
 
-    // Webhook URLs can contain a token immediately after the webhook ID.
-    // Keep token-bearing routes independent by both ID and token.
-    let webhook_token = match segments.as_slice() {
-        ["webhooks", id, token, ..] if is_snowflake(id) => Some(*token),
-        _ => None,
-    };
-
-    let major_index = segments.iter().enumerate().find_map(|(i, seg)| {
-        if MAJOR_RESOURCES.contains(seg) {
-            segments
-                .get(i + 1)
-                .filter(|next| is_snowflake(next))
-                .map(|_| i + 1)
-        } else {
-            None
+    // Whether the major parameter is the second segment, and the third one is a token.
+    let (major_param, keeps_id, has_token) = match segments.as_slice() {
+        // Only the first response uses this endpoint, once per interaction, so there is nothing to
+        // queue. Editing it and the followups use `webhooks/{application_id}/{token}` below.
+        ["interactions", _, _, "callback"] => (BURST_MAJOR_ID_KEY.to_string(), false, true),
+        ["webhooks", id, token, ..] if is_snowflake(id) => (format!("{id}:{token}"), false, true),
+        ["channels" | "guilds" | "webhooks", id, ..] if is_snowflake(id) => {
+            (id.to_string(), true, false)
         }
-    });
-
-    let major_param = match (major_index, webhook_token) {
-        (Some(idx), Some(token)) if idx == 1 => format!("{}:{token}", segments[idx]),
-        (Some(idx), _) => segments[idx].to_string(),
-        _ => "global".to_string(),
+        _ => ("global".to_string(), false, false),
     };
 
     let route = segments
         .iter()
         .enumerate()
-        .map(|(i, seg)| {
-            if webhook_token.is_some() && i == 2 {
-                ":token".to_string()
-            } else if webhook_token.is_some() && i == 1 {
-                ":id".to_string()
-            } else if Some(i) == major_index || !is_snowflake(seg) {
-                (*seg).to_string()
-            } else {
-                ":id".to_string()
+        .map(|(i, segment)| {
+            let previous = i.checked_sub(1).map(|i| segments[i]);
+            match previous {
+                _ if i == 1 && keeps_id => segment,
+                _ if i == 2 && has_token => ":token",
+                Some("reactions") => ":emoji",
+                Some("invites" | "templates") => ":code",
+                Some("activity-instances") => ":id",
+                _ if is_snowflake(segment) => ":id",
+                _ => segment,
             }
         })
         .collect::<Vec<_>>()
@@ -108,5 +99,72 @@ mod tests {
         let (route, major) = infer_route("/webhooks/123");
         assert_eq!(route, "webhooks/123");
         assert_eq!(major, "123");
+    }
+
+    #[test]
+    fn interactions_share_a_route() {
+        let expected = (
+            "interactions/:id/:token/callback".to_string(),
+            BURST_MAJOR_ID_KEY.to_string(),
+        );
+        assert_eq!(
+            infer_route("/interactions/1/aW50ZXJhY3Rpb24/callback"),
+            expected
+        );
+        assert_eq!(
+            infer_route("/interactions/2/123/callback?with_response=true"),
+            expected
+        );
+    }
+
+    #[test]
+    fn replaces_everything_that_is_not_an_id() {
+        for (path, route) in [
+            (
+                "/channels/1/messages/2/reactions/%F0%9F%94%A5/@me",
+                "channels/1/messages/:id/reactions/:emoji/@me",
+            ),
+            (
+                "/channels/1/messages/2/reactions/name%3A3/4",
+                "channels/1/messages/:id/reactions/:emoji/:id",
+            ),
+            (
+                "/channels/1/messages/2/reactions",
+                "channels/1/messages/:id/reactions",
+            ),
+            ("/invites/aBc", "invites/:code"),
+            (
+                "/invites/aBc/target-users/1",
+                "invites/:code/target-users/:id",
+            ),
+            ("/channels/1/invites", "channels/1/invites"),
+            ("/guilds/templates/aBc", "guilds/templates/:code"),
+            ("/guilds/1/templates/aBc", "guilds/1/templates/:code"),
+            (
+                "/applications/1/activity-instances/i-2-gc-3",
+                "applications/:id/activity-instances/:id",
+            ),
+        ] {
+            assert_eq!(infer_route(path).0, route);
+        }
+    }
+
+    #[test]
+    fn ignores_the_query() {
+        assert_eq!(
+            infer_route("/channels/1/messages?limit=5"),
+            infer_route("/channels/1/messages")
+        );
+    }
+
+    #[test]
+    fn only_top_level_resources_are_major() {
+        assert_eq!(
+            infer_route("/applications/1/guilds/2/commands/3"),
+            (
+                "applications/:id/guilds/:id/commands/:id".to_string(),
+                "global".to_string()
+            )
+        );
     }
 }

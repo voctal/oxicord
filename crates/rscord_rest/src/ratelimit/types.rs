@@ -4,6 +4,19 @@ use hyper::Method;
 
 pub const BURST_MAJOR_ID_KEY: &str = "burst";
 
+/// What to do when a request is rate limited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub enum RatelimitPolicy {
+    /// Wait for the rate limit to reset, however long it is, then send the request.
+    #[default]
+    Wait,
+    /// Wait for the rate limit to reset, but fail right away if it takes longer than this.
+    WaitUpTo(Duration),
+    /// Never wait, fail instead.
+    Fail,
+}
+
 /// Identifies a request for rate-limiting purposes.
 #[derive(Debug, Clone)]
 pub struct Endpoint {

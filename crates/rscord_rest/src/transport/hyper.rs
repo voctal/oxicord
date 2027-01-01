@@ -19,7 +19,7 @@ impl Backend {
         let connector = HttpsConnectorBuilder::new()
             .with_native_roots()
             .expect("failed to load native TLS root certificates")
-            .https_only()
+            .https_or_http()
             .enable_http1()
             .build();
         Self {
