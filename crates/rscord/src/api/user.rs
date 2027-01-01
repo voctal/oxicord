@@ -1,15 +1,16 @@
-use super::{Api, ApiError, PendingRequest};
+use super::{Api, ApiError, Execute, ExecuteCached, PendingRequest, send};
 use rscord_api_types::v10::{
     channel::ApiChannel,
     routes::Route,
     user::{
-        ApiConnection, ApiCurrentUserGuild, ApiUser, RestCreateDmBody, RestListMyGuildsQuery,
+        ApiApplicationRoleConnection, ApiConnection, ApiCurrentUserGuild, ApiUser,
+        RestCreateDmBody, RestListMyGuildsQuery, RestUpdateApplicationUserRoleConnectionBody,
         RestUpdateMyUserBody,
     },
 };
 use rscord_cache::{CacheBackend, CacheModels};
 use rscord_rest::RestError;
-use rscord_snowflake::{GuildId, UserId};
+use rscord_snowflake::{ApplicationId, GuildId, UserId};
 
 impl<B, M> Api<B, M>
 where
@@ -21,19 +22,19 @@ where
     /// `GET /users/{user_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/user#get-user>
-    pub async fn get_user(&self, user_id: UserId) -> Result<ApiUser, ApiError<B::Error>> {
-        let user: ApiUser = self
-            .rest
-            .request()
-            .get(Route::GetUser { user_id })
-            .send()
-            .await?;
-        self.cache
-            .users()
-            .insert(user.clone())
-            .await
-            .map_err(ApiError::Cache)?;
-        Ok(user)
+    pub fn get_user(
+        &self,
+        user_id: UserId,
+    ) -> PendingRequest<'_, impl ExecuteCached<'_, Output = ApiUser, Error = ApiError<B::Error>>>
+    {
+        PendingRequest::new(
+            self.rest.request().get(Route::GetUser { user_id }),
+            move |request| async move {
+                let user: ApiUser = request.send().await?;
+                self.cache_user(&user).await?;
+                Ok(user)
+            },
+        )
     }
 
     /// Create DM.
@@ -41,23 +42,19 @@ where
     /// `POST /users/@me/channels`
     ///
     /// See: <https://docs.discord.com/developers/resources/user#create-dm>
-    pub async fn create_dm(
+    pub fn create_dm(
         &self,
         body: RestCreateDmBody,
-    ) -> Result<ApiChannel, ApiError<B::Error>> {
-        let channel: ApiChannel = self
-            .rest
-            .request()
-            .post(Route::CreateDm)
-            .json(&body)
-            .send()
-            .await?;
-        self.cache
-            .channels()
-            .insert(channel.guild_id, channel.clone())
-            .await
-            .map_err(ApiError::Cache)?;
-        Ok(channel)
+    ) -> PendingRequest<'_, impl ExecuteCached<'_, Output = ApiChannel, Error = ApiError<B::Error>>>
+    {
+        PendingRequest::new(
+            self.rest.request().post(Route::CreateDm).json(&body),
+            move |request| async move {
+                let channel: ApiChannel = request.send().await?;
+                self.cache_channel(&channel).await?;
+                Ok(channel)
+            },
+        )
     }
 
     /// Get current user.
@@ -65,8 +62,10 @@ where
     /// `GET /users/@me`
     ///
     /// See: <https://docs.discord.com/developers/resources/user#get-current-user>
-    pub async fn get_my_user(&self) -> Result<ApiUser, RestError> {
-        self.rest.request().get(Route::GetMyUser).send().await
+    pub fn get_my_user(
+        &self,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiUser, Error = RestError>> {
+        send(self.rest.request().get(Route::GetMyUser))
     }
 
     /// Modify current user.
@@ -74,13 +73,11 @@ where
     /// `PATCH /users/@me`
     ///
     /// See: <https://docs.discord.com/developers/resources/user#modify-current-user>
-    pub async fn update_my_user(&self, body: RestUpdateMyUserBody) -> Result<ApiUser, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateMyUser)
-            .json(&body)
-            .send()
-            .await
+    pub fn update_my_user(
+        &self,
+        body: RestUpdateMyUserBody,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiUser, Error = RestError>> {
+        send(self.rest.request().patch(Route::UpdateMyUser).json(&body))
     }
 
     /// Get current user guilds.
@@ -90,8 +87,12 @@ where
     /// See: <https://docs.discord.com/developers/resources/user#get-current-user-guilds>
     pub fn list_my_guilds(
         &self,
-    ) -> PendingRequest<'_, RestListMyGuildsQuery, Vec<ApiCurrentUserGuild>> {
-        PendingRequest::new(self.rest.request().get(Route::ListMyGuilds))
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = Vec<ApiCurrentUserGuild>, Error = RestError>,
+        RestListMyGuildsQuery,
+    > {
+        send(self.rest.request().get(Route::ListMyGuilds)).accept_query()
     }
 
     /// Get current user connections.
@@ -99,12 +100,10 @@ where
     /// `GET /users/@me/connections`
     ///
     /// See: <https://docs.discord.com/developers/resources/user#get-current-user-connections>
-    pub async fn list_my_connections(&self) -> Result<Vec<ApiConnection>, RestError> {
-        self.rest
-            .request()
-            .get(Route::ListMyConnections)
-            .send()
-            .await
+    pub fn list_my_connections(
+        &self,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiConnection>, Error = RestError>> {
+        send(self.rest.request().get(Route::ListMyConnections))
     }
 
     /// Leave guild.
@@ -112,11 +111,65 @@ where
     /// `DELETE /users/@me/guilds/{guild_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/user#leave-guild>
-    pub async fn leave_guild(&self, guild_id: GuildId) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::LeaveGuild { guild_id })
-            .send()
-            .await
+    pub fn leave_guild(
+        &self,
+        guild_id: GuildId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(self.rest.request().delete(Route::LeaveGuild { guild_id }))
+    }
+
+    /// Get current user application role connection. Requires a `Bearer` token.
+    ///
+    /// `GET /users/@me/applications/{application_id}/role-connection`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/user#get-current-user-application-role-connection>
+    pub fn get_application_user_role_connection(
+        &self,
+        application_id: ApplicationId,
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = ApiApplicationRoleConnection, Error = RestError>,
+    > {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetApplicationUserRoleConnection { application_id }),
+        )
+    }
+
+    /// Update current user application role connection. Requires a `Bearer` token.
+    ///
+    /// `PUT /users/@me/applications/{application_id}/role-connection`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/user#update-current-user-application-role-connection>
+    pub fn update_application_user_role_connection(
+        &self,
+        application_id: ApplicationId,
+        body: RestUpdateApplicationUserRoleConnectionBody,
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = ApiApplicationRoleConnection, Error = RestError>,
+    > {
+        send(
+            self.rest
+                .request()
+                .put(Route::UpdateApplicationUserRoleConnection { application_id })
+                .json(&body),
+        )
+    }
+
+    /// Delete current user application role connection. Requires a `Bearer` token.
+    /// Not documented by Discord, so it may change at any time.
+    ///
+    /// `DELETE /users/@me/applications/{application_id}/role-connection`
+    pub fn delete_application_user_role_connection(
+        &self,
+        application_id: ApplicationId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .delete(Route::DeleteApplicationUserRoleConnection { application_id }),
+        )
     }
 }

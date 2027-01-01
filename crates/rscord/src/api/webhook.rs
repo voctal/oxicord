@@ -1,18 +1,20 @@
 //! Webhook API methods.
 
-use crate::api::PendingRequest;
-
-use super::Api;
+use super::{AcceptsFiles, Api, Execute, PendingRequest, send, send_raw};
+use bytes::Bytes;
 use rscord_api_types::v10::{
+    channel::ApiMessage,
     routes::Route,
     webhook::{
-        ApiWebhook, RestCreateWebhookBody, RestExecuteWebhookBody, RestExecuteWebhookQuery,
-        RestUpdateWebhookBody, RestUpdateWebhookByTokenBody,
+        ApiWebhook, RestCreateWebhookBody, RestExecuteCompatibleWebhookQuery,
+        RestExecuteWebhookBody, RestExecuteWebhookQuery, RestUpdateWebhookBody,
+        RestUpdateWebhookByTokenBody,
     },
 };
 use rscord_cache::{CacheBackend, CacheModels};
 use rscord_rest::RestError;
 use rscord_snowflake::{ChannelId, GuildId, WebhookId};
+use serde::Serialize;
 
 impl<B, M> Api<B, M>
 where
@@ -24,17 +26,17 @@ where
     /// `POST /channels/{channel_id}/webhooks`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#create-webhook>
-    pub async fn create_webhook(
+    pub fn create_webhook(
         &self,
         channel_id: ChannelId,
         body: RestCreateWebhookBody,
-    ) -> Result<ApiWebhook, RestError> {
-        self.rest
-            .request()
-            .post(Route::CreateWebhook { channel_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiWebhook, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .post(Route::CreateWebhook { channel_id })
+                .json(&body),
+        )
     }
 
     /// Get webhook.
@@ -42,12 +44,11 @@ where
     /// `GET /webhooks/{webhook_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#get-webhook>
-    pub async fn get_webhook(&self, webhook_id: WebhookId) -> Result<ApiWebhook, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetWebhook { webhook_id })
-            .send()
-            .await
+    pub fn get_webhook(
+        &self,
+        webhook_id: WebhookId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiWebhook, Error = RestError>> {
+        send(self.rest.request().get(Route::GetWebhook { webhook_id }))
     }
 
     /// Get webhook with token.
@@ -55,19 +56,16 @@ where
     /// `GET /webhooks/{webhook_id}/{webhook_token}`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#get-webhook-with-token>
-    pub async fn get_webhook_by_token(
-        &self,
+    pub fn get_webhook_by_token<'a>(
+        &'a self,
         webhook_id: WebhookId,
         webhook_token: &str,
-    ) -> Result<ApiWebhook, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetWebhookByToken {
-                webhook_id,
-                webhook_token,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'a, impl Execute<'a, Output = ApiWebhook, Error = RestError> + use<'a, B, M>>
+    {
+        send(self.rest.request().get(Route::GetWebhookByToken {
+            webhook_id,
+            webhook_token,
+        }))
     }
 
     /// Modify webhook.
@@ -75,17 +73,17 @@ where
     /// `PATCH /webhooks/{webhook_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#modify-webhook>
-    pub async fn update_webhook(
+    pub fn update_webhook(
         &self,
         webhook_id: WebhookId,
         body: RestUpdateWebhookBody,
-    ) -> Result<ApiWebhook, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateWebhook { webhook_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiWebhook, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .patch(Route::UpdateWebhook { webhook_id })
+                .json(&body),
+        )
     }
 
     /// Modify webhook with token.
@@ -93,21 +91,22 @@ where
     /// `PATCH /webhooks/{webhook_id}/{webhook_token}`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#modify-webhook-with-token>
-    pub async fn update_webhook_by_token(
-        &self,
+    pub fn update_webhook_by_token<'a>(
+        &'a self,
         webhook_id: WebhookId,
         webhook_token: &str,
         body: RestUpdateWebhookByTokenBody,
-    ) -> Result<ApiWebhook, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateWebhookByToken {
-                webhook_id,
-                webhook_token,
-            })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'a, impl Execute<'a, Output = ApiWebhook, Error = RestError> + use<'a, B, M>>
+    {
+        send(
+            self.rest
+                .request()
+                .patch(Route::UpdateWebhookByToken {
+                    webhook_id,
+                    webhook_token,
+                })
+                .json(&body),
+        )
     }
 
     /// Delete webhook.
@@ -115,12 +114,15 @@ where
     /// `DELETE /webhooks/{webhook_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#delete-webhook>
-    pub async fn delete_webhook(&self, webhook_id: WebhookId) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::DeleteWebhook { webhook_id })
-            .send()
-            .await
+    pub fn delete_webhook(
+        &self,
+        webhook_id: WebhookId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .delete(Route::DeleteWebhook { webhook_id }),
+        )
     }
 
     /// Delete webhook with token.
@@ -128,19 +130,15 @@ where
     /// `DELETE /webhooks/{webhook_id}/{webhook_token}`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#delete-webhook-with-token>
-    pub async fn delete_webhook_by_token(
-        &self,
+    pub fn delete_webhook_by_token<'a>(
+        &'a self,
         webhook_id: WebhookId,
         webhook_token: &str,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::DeleteWebhookByToken {
-                webhook_id,
-                webhook_token,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'a, impl Execute<'a, Output = (), Error = RestError> + use<'a, B, M>> {
+        send(self.rest.request().delete(Route::DeleteWebhookByToken {
+            webhook_id,
+            webhook_token,
+        }))
     }
 
     /// Get channel webhooks.
@@ -148,15 +146,15 @@ where
     /// `GET /channels/{channel_id}/webhooks`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#get-channel-webhooks>
-    pub async fn list_channel_webhooks(
+    pub fn list_channel_webhooks(
         &self,
         channel_id: ChannelId,
-    ) -> Result<Vec<ApiWebhook>, RestError> {
-        self.rest
-            .request()
-            .get(Route::ListChannelWebhooks { channel_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiWebhook>, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::ListChannelWebhooks { channel_id }),
+        )
     }
 
     /// Get guild webhooks.
@@ -164,15 +162,15 @@ where
     /// `GET /guilds/{guild_id}/webhooks`
     ///
     /// See: <https://docs.discord.com/developers/resources/webhook#get-guild-webhooks>
-    pub async fn get_guild_webhooks(
+    pub fn get_guild_webhooks(
         &self,
         guild_id: GuildId,
-    ) -> Result<Vec<ApiWebhook>, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildWebhooks { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiWebhook>, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildWebhooks { guild_id }),
+        )
     }
 
     /// Execute a webhook.
@@ -183,10 +181,15 @@ where
     pub fn execute_webhook<'a>(
         &'a self,
         webhook_id: WebhookId,
-        webhook_token: &'a str,
+        webhook_token: &str,
         body: RestExecuteWebhookBody,
-    ) -> PendingRequest<'a, RestExecuteWebhookQuery, ()> {
-        PendingRequest::new(
+    ) -> PendingRequest<
+        'a,
+        impl Execute<'a, Output = Option<ApiMessage>, Error = RestError> + use<'a, B, M>,
+        RestExecuteWebhookQuery,
+        AcceptsFiles,
+    > {
+        send(
             self.rest
                 .request()
                 .post(Route::ExecuteWebhook {
@@ -195,5 +198,34 @@ where
                 })
                 .json(&body),
         )
+        .accept_query()
+        .accept_files()
+    }
+
+    /// Execute Slack-compatible webhook. The body is the one of Slack, and the response is not JSON.
+    ///
+    /// `POST /webhooks/{webhook_id}/{webhook_token}/slack`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/webhook#execute-slackcompatible-webhook>
+    pub fn execute_slack_compatible_webhook<'a>(
+        &'a self,
+        webhook_id: WebhookId,
+        webhook_token: &str,
+        body: &impl Serialize,
+    ) -> PendingRequest<
+        'a,
+        impl Execute<'a, Output = Bytes, Error = RestError>,
+        RestExecuteCompatibleWebhookQuery,
+    > {
+        send_raw(
+            self.rest
+                .request()
+                .post(Route::ExecuteSlackCompatibleWebhook {
+                    webhook_id,
+                    webhook_token,
+                })
+                .json(body),
+        )
+        .accept_query()
     }
 }

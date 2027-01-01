@@ -1,6 +1,6 @@
 //! Poll API methods.
 
-use super::{Api, PendingRequest};
+use super::{Api, Execute, PendingRequest, send};
 use rscord_api_types::v10::{
     channel::ApiMessage,
     poll::{RestGetAnswerVotersQuery, RestGetAnswerVotersResponse},
@@ -25,12 +25,17 @@ where
         channel_id: ChannelId,
         message_id: MessageId,
         answer_id: u8,
-    ) -> PendingRequest<'_, RestGetAnswerVotersQuery, RestGetAnswerVotersResponse> {
-        PendingRequest::new(self.rest.request().get(Route::GetAnswerVoters {
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = RestGetAnswerVotersResponse, Error = RestError>,
+        RestGetAnswerVotersQuery,
+    > {
+        send(self.rest.request().get(Route::GetAnswerVoters {
             channel_id,
             message_id,
             answer_id,
         }))
+        .accept_query()
     }
 
     /// End poll.
@@ -38,18 +43,14 @@ where
     /// `POST /channels/{channel_id}/polls/{message_id}/expire`
     ///
     /// See: <https://docs.discord.com/developers/resources/poll#end-poll>
-    pub async fn poll_expire(
+    pub fn poll_expire(
         &self,
         channel_id: ChannelId,
         message_id: MessageId,
-    ) -> Result<ApiMessage, RestError> {
-        self.rest
-            .request()
-            .post(Route::PollExpire {
-                channel_id,
-                message_id,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiMessage, Error = RestError>> {
+        send(self.rest.request().post(Route::PollExpire {
+            channel_id,
+            message_id,
+        }))
     }
 }

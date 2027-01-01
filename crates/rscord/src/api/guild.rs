@@ -1,4 +1,4 @@
-use super::{Api, ApiError, PendingRequest, ResponseHandler};
+use super::{Api, ApiError, Execute, ExecuteCached, PendingRequest, delete, send, send_raw};
 use bytes::Bytes;
 use rscord_api_types::v10::{
     channel::{ApiChannel, ApiThreadList, RestGuildSearchQuery, RestGuildSearchResponse},
@@ -11,7 +11,7 @@ use rscord_api_types::v10::{
 };
 use rscord_cache::{CacheBackend, CacheModels};
 use rscord_rest::RestError;
-use rscord_snowflake::{EmojiId, GuildId, IntegrationId, RoleId, StickerId, UserId};
+use rscord_snowflake::{EmojiId, GuildId, IntegrationId, JoinRequestId, RoleId, StickerId, UserId};
 
 impl<B, M> Api<B, M>
 where
@@ -26,9 +26,15 @@ where
     pub fn guild_search(
         &self,
         guild_id: GuildId,
-    ) -> PendingRequest<'_, RestGuildSearchQuery, RestGuildSearchResponse> {
-        PendingRequest::new(self.rest.request().get(Route::GuildSearch { guild_id }))
-            .require_query()
+        query: RestGuildSearchQuery,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = RestGuildSearchResponse, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .get(Route::GuildSearch { guild_id })
+                .query_params(&query),
+        )
     }
 
     /// Get guild.
@@ -41,21 +47,18 @@ where
         guild_id: GuildId,
     ) -> PendingRequest<
         '_,
+        impl ExecuteCached<'_, Output = ApiGuild, Error = ApiError<B::Error>>,
         RestGetGuildQuery,
-        ApiGuild,
-        ApiError<B::Error>,
-        impl ResponseHandler<ApiGuild, ApiError<B::Error>> + '_,
     > {
-        PendingRequest::new(self.rest.request().get(Route::GetGuild { guild_id })).after_response(
-            move |guild: ApiGuild| async move {
-                self.cache
-                    .guilds()
-                    .insert(guild.clone())
-                    .await
-                    .map_err(ApiError::Cache)?;
+        PendingRequest::new(
+            self.rest.request().get(Route::GetGuild { guild_id }),
+            move |request| async move {
+                let guild: ApiGuild = request.send().await?;
+                self.cache_guild(&guild).await?;
                 Ok(guild)
             },
         )
+        .accept_query()
     }
 
     /// Get guild preview.
@@ -63,12 +66,11 @@ where
     /// `GET /guilds/{guild_id}/preview`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-preview>
-    pub async fn get_guild_preview(&self, guild_id: GuildId) -> Result<ApiGuildPreview, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildPreview { guild_id })
-            .send()
-            .await
+    pub fn get_guild_preview(
+        &self,
+        guild_id: GuildId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildPreview, Error = RestError>> {
+        send(self.rest.request().get(Route::GetGuildPreview { guild_id }))
     }
 
     /// Modify guild.
@@ -76,24 +78,23 @@ where
     /// `PATCH /guilds/{guild_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-guild>
-    pub async fn update_guild(
+    pub fn update_guild(
         &self,
         guild_id: GuildId,
         body: RestUpdateGuildBody,
-    ) -> Result<ApiGuild, ApiError<B::Error>> {
-        let guild: ApiGuild = self
-            .rest
-            .request()
-            .patch(Route::UpdateGuild { guild_id })
-            .json(&body)
-            .send()
-            .await?;
-        self.cache
-            .guilds()
-            .insert(guild.clone())
-            .await
-            .map_err(ApiError::Cache)?;
-        Ok(guild)
+    ) -> PendingRequest<'_, impl ExecuteCached<'_, Output = ApiGuild, Error = ApiError<B::Error>>>
+    {
+        PendingRequest::new(
+            self.rest
+                .request()
+                .patch(Route::UpdateGuild { guild_id })
+                .json(&body),
+            move |request| async move {
+                let guild: ApiGuild = request.send().await?;
+                self.cache_guild(&guild).await?;
+                Ok(guild)
+            },
+        )
     }
 
     /// Get guild channels.
@@ -101,15 +102,15 @@ where
     /// `GET /guilds/{guild_id}/channels`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-channels>
-    pub async fn list_guild_channels(
+    pub fn list_guild_channels(
         &self,
         guild_id: GuildId,
-    ) -> Result<Vec<ApiChannel>, RestError> {
-        self.rest
-            .request()
-            .get(Route::ListGuildChannels { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiChannel>, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::ListGuildChannels { guild_id }),
+        )
     }
 
     /// Create guild channel.
@@ -117,24 +118,23 @@ where
     /// `POST /guilds/{guild_id}/channels`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#create-guild-channel>
-    pub async fn create_guild_channel(
+    pub fn create_guild_channel(
         &self,
         guild_id: GuildId,
         body: RestCreateGuildChannelBody,
-    ) -> Result<ApiChannel, ApiError<B::Error>> {
-        let channel: ApiChannel = self
-            .rest
-            .request()
-            .post(Route::CreateGuildChannel { guild_id })
-            .json(&body)
-            .send()
-            .await?;
-        self.cache
-            .channels()
-            .insert(channel.guild_id, channel.clone())
-            .await
-            .map_err(ApiError::Cache)?;
-        Ok(channel)
+    ) -> PendingRequest<'_, impl ExecuteCached<'_, Output = ApiChannel, Error = ApiError<B::Error>>>
+    {
+        PendingRequest::new(
+            self.rest
+                .request()
+                .post(Route::CreateGuildChannel { guild_id })
+                .json(&body),
+            move |request| async move {
+                let channel: ApiChannel = request.send().await?;
+                self.cache_channel(&channel).await?;
+                Ok(channel)
+            },
+        )
     }
 
     /// Modify guild channel positions.
@@ -142,17 +142,17 @@ where
     /// `PATCH /guilds/{guild_id}/channels`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-guild-channel-positions>
-    pub async fn bulk_update_guild_channels(
+    pub fn bulk_update_guild_channels(
         &self,
         guild_id: GuildId,
         body: Vec<RestBulkUpdateGuildChannelsItem>,
-    ) -> Result<Vec<ApiChannel>, RestError> {
-        self.rest
-            .request()
-            .patch(Route::BulkUpdateGuildChannels { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiChannel>, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .patch(Route::BulkUpdateGuildChannels { guild_id })
+                .json(&body),
+        )
     }
 
     /// Get guild member.
@@ -160,16 +160,24 @@ where
     /// `GET /guilds/{guild_id}/members/{user_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-member>
-    pub async fn get_guild_member(
+    pub fn get_guild_member(
         &self,
         guild_id: GuildId,
         user_id: UserId,
-    ) -> Result<ApiGuildMember, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildMember { guild_id, user_id })
-            .send()
-            .await
+    ) -> PendingRequest<
+        '_,
+        impl ExecuteCached<'_, Output = ApiGuildMember, Error = ApiError<B::Error>>,
+    > {
+        PendingRequest::new(
+            self.rest
+                .request()
+                .get(Route::GetGuildMember { guild_id, user_id }),
+            move |request| async move {
+                let member: ApiGuildMember = request.send().await?;
+                self.cache_member(guild_id, user_id, &member).await?;
+                Ok(member)
+            },
+        )
     }
 
     /// List guild members.
@@ -180,12 +188,17 @@ where
     pub fn list_guild_members(
         &self,
         guild_id: GuildId,
-    ) -> PendingRequest<'_, RestListGuildMembersQuery, Vec<ApiGuildMember>> {
-        PendingRequest::new(
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = Vec<ApiGuildMember>, Error = RestError>,
+        RestListGuildMembersQuery,
+    > {
+        send(
             self.rest
                 .request()
                 .get(Route::ListGuildMembers { guild_id }),
         )
+        .accept_query()
     }
 
     /// Search guild members.
@@ -196,13 +209,14 @@ where
     pub fn search_guild_members(
         &self,
         guild_id: GuildId,
-    ) -> PendingRequest<'_, RestSearchGuildMembersQuery, Vec<ApiGuildMember>> {
-        PendingRequest::new(
+        query: RestSearchGuildMembersQuery,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiGuildMember>, Error = RestError>> {
+        send(
             self.rest
                 .request()
-                .get(Route::SearchGuildMembers { guild_id }),
+                .get(Route::SearchGuildMembers { guild_id })
+                .query_params(&query),
         )
-        .require_query()
     }
 
     /// Modify guild member.
@@ -210,18 +224,26 @@ where
     /// `PATCH /guilds/{guild_id}/members/{user_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-guild-member>
-    pub async fn update_guild_member(
+    pub fn update_guild_member(
         &self,
         guild_id: GuildId,
         user_id: UserId,
         body: RestUpdateGuildMemberBody,
-    ) -> Result<ApiGuildMember, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateGuildMember { guild_id, user_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<
+        '_,
+        impl ExecuteCached<'_, Output = ApiGuildMember, Error = ApiError<B::Error>>,
+    > {
+        PendingRequest::new(
+            self.rest
+                .request()
+                .patch(Route::UpdateGuildMember { guild_id, user_id })
+                .json(&body),
+            move |request| async move {
+                let member: ApiGuildMember = request.send().await?;
+                self.cache_member(guild_id, user_id, &member).await?;
+                Ok(member)
+            },
+        )
     }
 
     /// Get current user guild member.
@@ -229,15 +251,15 @@ where
     /// `GET /users/@me/guilds/{guild_id}/member`
     ///
     /// See: <https://docs.discord.com/developers/resources/user#get-current-user-guild-member>
-    pub async fn get_my_guild_member(
+    pub fn get_my_guild_member(
         &self,
         guild_id: GuildId,
-    ) -> Result<ApiGuildMember, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetMyGuildMember { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildMember, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetMyGuildMember { guild_id }),
+        )
     }
 
     /// Modify current member.
@@ -245,17 +267,17 @@ where
     /// `PATCH /guilds/{guild_id}/members/@me`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-current-member>
-    pub async fn update_my_guild_member(
+    pub fn update_my_guild_member(
         &self,
         guild_id: GuildId,
         body: RestUpdateMyGuildMemberBody,
-    ) -> Result<ApiGuildMember, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateMyGuildMember { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildMember, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .patch(Route::UpdateMyGuildMember { guild_id })
+                .json(&body),
+        )
     }
 
     /// Get guild roles.
@@ -263,12 +285,11 @@ where
     /// `GET /guilds/{guild_id}/roles`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-roles>
-    pub async fn list_guild_roles(&self, guild_id: GuildId) -> Result<Vec<ApiRole>, RestError> {
-        self.rest
-            .request()
-            .get(Route::ListGuildRoles { guild_id })
-            .send()
-            .await
+    pub fn list_guild_roles(
+        &self,
+        guild_id: GuildId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiRole>, Error = RestError>> {
+        send(self.rest.request().get(Route::ListGuildRoles { guild_id }))
     }
 
     /// Get guild role.
@@ -276,16 +297,22 @@ where
     /// `GET /guilds/{guild_id}/roles/{role_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-role>
-    pub async fn get_guild_role(
+    pub fn get_guild_role(
         &self,
         guild_id: GuildId,
         role_id: RoleId,
-    ) -> Result<ApiRole, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildRole { guild_id, role_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl ExecuteCached<'_, Output = ApiRole, Error = ApiError<B::Error>>>
+    {
+        PendingRequest::new(
+            self.rest
+                .request()
+                .get(Route::GetGuildRole { guild_id, role_id }),
+            move |request| async move {
+                let role: ApiRole = request.send().await?;
+                self.cache_role(guild_id, &role).await?;
+                Ok(role)
+            },
+        )
     }
 
     /// Create guild role.
@@ -293,17 +320,23 @@ where
     /// `POST /guilds/{guild_id}/roles`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#create-guild-role>
-    pub async fn create_guild_role(
+    pub fn create_guild_role(
         &self,
         guild_id: GuildId,
         body: RestCreateGuildRoleBody,
-    ) -> Result<ApiRole, RestError> {
-        self.rest
-            .request()
-            .post(Route::CreateGuildRole { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl ExecuteCached<'_, Output = ApiRole, Error = ApiError<B::Error>>>
+    {
+        PendingRequest::new(
+            self.rest
+                .request()
+                .post(Route::CreateGuildRole { guild_id })
+                .json(&body),
+            move |request| async move {
+                let role: ApiRole = request.send().await?;
+                self.cache_role(guild_id, &role).await?;
+                Ok(role)
+            },
+        )
     }
 
     /// Modify guild role.
@@ -311,18 +344,24 @@ where
     /// `PATCH /guilds/{guild_id}/roles/{role_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-guild-role>
-    pub async fn update_guild_role(
+    pub fn update_guild_role(
         &self,
         guild_id: GuildId,
         role_id: RoleId,
         body: RestUpdateGuildRoleBody,
-    ) -> Result<ApiRole, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateGuildRole { guild_id, role_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl ExecuteCached<'_, Output = ApiRole, Error = ApiError<B::Error>>>
+    {
+        PendingRequest::new(
+            self.rest
+                .request()
+                .patch(Route::UpdateGuildRole { guild_id, role_id })
+                .json(&body),
+            move |request| async move {
+                let role: ApiRole = request.send().await?;
+                self.cache_role(guild_id, &role).await?;
+                Ok(role)
+            },
+        )
     }
 
     /// Delete guild role.
@@ -330,16 +369,17 @@ where
     /// `DELETE /guilds/{guild_id}/roles/{role_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#delete-guild-role>
-    pub async fn delete_guild_role(
+    pub fn delete_guild_role(
         &self,
         guild_id: GuildId,
         role_id: RoleId,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::DeleteGuildRole { guild_id, role_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = ApiError<B::Error>>> {
+        delete(
+            self.rest
+                .request()
+                .delete(Route::DeleteGuildRole { guild_id, role_id }),
+            self.uncache_role(role_id),
+        )
     }
 
     /// Modify guild role positions.
@@ -347,17 +387,17 @@ where
     /// `PATCH /guilds/{guild_id}/roles`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-guild-role-positions>
-    pub async fn bulk_update_guild_roles(
+    pub fn bulk_update_guild_roles(
         &self,
         guild_id: GuildId,
         body: Vec<RestBulkUpdateGuildRolesItem>,
-    ) -> Result<Vec<ApiRole>, RestError> {
-        self.rest
-            .request()
-            .patch(Route::BulkUpdateGuildRoles { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiRole>, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .patch(Route::BulkUpdateGuildRoles { guild_id })
+                .json(&body),
+        )
     }
 
     /// List guild emojis.
@@ -365,12 +405,11 @@ where
     /// `GET /guilds/{guild_id}/emojis`
     ///
     /// See: <https://docs.discord.com/developers/resources/emoji#list-guild-emojis>
-    pub async fn list_guild_emojis(&self, guild_id: GuildId) -> Result<Vec<ApiEmoji>, RestError> {
-        self.rest
-            .request()
-            .get(Route::ListGuildEmojis { guild_id })
-            .send()
-            .await
+    pub fn list_guild_emojis(
+        &self,
+        guild_id: GuildId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiEmoji>, Error = RestError>> {
+        send(self.rest.request().get(Route::ListGuildEmojis { guild_id }))
     }
 
     /// Get guild emoji.
@@ -378,16 +417,16 @@ where
     /// `GET /guilds/{guild_id}/emojis/{emoji_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/emoji#get-guild-emoji>
-    pub async fn get_guild_emoji(
+    pub fn get_guild_emoji(
         &self,
         guild_id: GuildId,
         emoji_id: EmojiId,
-    ) -> Result<ApiEmoji, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildEmoji { guild_id, emoji_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiEmoji, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildEmoji { guild_id, emoji_id }),
+        )
     }
 
     /// Create guild emoji.
@@ -395,17 +434,17 @@ where
     /// `POST /guilds/{guild_id}/emojis`
     ///
     /// See: <https://docs.discord.com/developers/resources/emoji#create-guild-emoji>
-    pub async fn create_guild_emoji(
+    pub fn create_guild_emoji(
         &self,
         guild_id: GuildId,
         body: RestCreateGuildEmojiBody,
-    ) -> Result<ApiEmoji, RestError> {
-        self.rest
-            .request()
-            .post(Route::CreateGuildEmoji { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiEmoji, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .post(Route::CreateGuildEmoji { guild_id })
+                .json(&body),
+        )
     }
 
     /// Modify guild emoji.
@@ -413,18 +452,18 @@ where
     /// `PATCH /guilds/{guild_id}/emojis/{emoji_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/emoji#modify-guild-emoji>
-    pub async fn update_guild_emoji(
+    pub fn update_guild_emoji(
         &self,
         guild_id: GuildId,
         emoji_id: EmojiId,
         body: RestUpdateGuildEmojiBody,
-    ) -> Result<ApiEmoji, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateGuildEmoji { guild_id, emoji_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiEmoji, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .patch(Route::UpdateGuildEmoji { guild_id, emoji_id })
+                .json(&body),
+        )
     }
 
     /// Delete guild emoji.
@@ -432,16 +471,16 @@ where
     /// `DELETE /guilds/{guild_id}/emojis/{emoji_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/emoji#delete-guild-emoji>
-    pub async fn delete_guild_emoji(
+    pub fn delete_guild_emoji(
         &self,
         guild_id: GuildId,
         emoji_id: EmojiId,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::DeleteGuildEmoji { guild_id, emoji_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .delete(Route::DeleteGuildEmoji { guild_id, emoji_id }),
+        )
     }
 
     /// List guild stickers.
@@ -449,15 +488,15 @@ where
     /// `GET /guilds/{guild_id}/stickers`
     ///
     /// See: <https://docs.discord.com/developers/resources/sticker#list-guild-stickers>
-    pub async fn list_guild_stickers(
+    pub fn list_guild_stickers(
         &self,
         guild_id: GuildId,
-    ) -> Result<Vec<ApiSticker>, RestError> {
-        self.rest
-            .request()
-            .get(Route::ListGuildStickers { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiSticker>, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::ListGuildStickers { guild_id }),
+        )
     }
 
     /// Get guild sticker.
@@ -465,19 +504,15 @@ where
     /// `GET /guilds/{guild_id}/stickers/{sticker_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/sticker#get-guild-sticker>
-    pub async fn get_guild_sticker(
+    pub fn get_guild_sticker(
         &self,
         guild_id: GuildId,
         sticker_id: StickerId,
-    ) -> Result<ApiSticker, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildSticker {
-                guild_id,
-                sticker_id,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiSticker, Error = RestError>> {
+        send(self.rest.request().get(Route::GetGuildSticker {
+            guild_id,
+            sticker_id,
+        }))
     }
 
     /// Modify guild sticker.
@@ -485,21 +520,21 @@ where
     /// `PATCH /guilds/{guild_id}/stickers/{sticker_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/sticker#modify-guild-sticker>
-    pub async fn update_guild_sticker(
+    pub fn update_guild_sticker(
         &self,
         guild_id: GuildId,
         sticker_id: StickerId,
         body: RestUpdateGuildStickerBody,
-    ) -> Result<ApiSticker, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateGuildSticker {
-                guild_id,
-                sticker_id,
-            })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiSticker, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .patch(Route::UpdateGuildSticker {
+                    guild_id,
+                    sticker_id,
+                })
+                .json(&body),
+        )
     }
 
     /// Delete guild sticker.
@@ -507,19 +542,15 @@ where
     /// `DELETE /guilds/{guild_id}/stickers/{sticker_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/sticker#delete-guild-sticker>
-    pub async fn delete_guild_sticker(
+    pub fn delete_guild_sticker(
         &self,
         guild_id: GuildId,
         sticker_id: StickerId,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::DeleteGuildSticker {
-                guild_id,
-                sticker_id,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(self.rest.request().delete(Route::DeleteGuildSticker {
+            guild_id,
+            sticker_id,
+        }))
     }
 
     /// Get guild widget settings.
@@ -527,15 +558,16 @@ where
     /// `GET /guilds/{guild_id}/widget`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-widget-settings>
-    pub async fn get_guild_widget_settings(
+    pub fn get_guild_widget_settings(
         &self,
         guild_id: GuildId,
-    ) -> Result<ApiGuildWidgetSettings, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildWidgetSettings { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildWidgetSettings, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildWidgetSettings { guild_id }),
+        )
     }
 
     /// Modify guild widget.
@@ -543,17 +575,18 @@ where
     /// `PATCH /guilds/{guild_id}/widget`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-guild-widget>
-    pub async fn update_guild_widget_settings(
+    pub fn update_guild_widget_settings(
         &self,
         guild_id: GuildId,
         body: RestUpdateGuildWidgetSettingsBody,
-    ) -> Result<ApiGuildWidgetSettings, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateGuildWidgetSettings { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildWidgetSettings, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .patch(Route::UpdateGuildWidgetSettings { guild_id })
+                .json(&body),
+        )
     }
 
     /// Get guild welcome screen.
@@ -561,15 +594,16 @@ where
     /// `GET /guilds/{guild_id}/welcome-screen`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-welcome-screen>
-    pub async fn get_guild_welcome_screen(
+    pub fn get_guild_welcome_screen(
         &self,
         guild_id: GuildId,
-    ) -> Result<ApiGuildWelcomeScreen, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildWelcomeScreen { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildWelcomeScreen, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildWelcomeScreen { guild_id }),
+        )
     }
 
     /// Modify guild welcome screen.
@@ -577,17 +611,18 @@ where
     /// `PATCH /guilds/{guild_id}/welcome-screen`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-guild-welcome-screen>
-    pub async fn update_guild_welcome_screen(
+    pub fn update_guild_welcome_screen(
         &self,
         guild_id: GuildId,
         body: RestUpdateGuildWelcomeScreenBody,
-    ) -> Result<ApiGuildWelcomeScreen, RestError> {
-        self.rest
-            .request()
-            .patch(Route::UpdateGuildWelcomeScreen { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildWelcomeScreen, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .patch(Route::UpdateGuildWelcomeScreen { guild_id })
+                .json(&body),
+        )
     }
 
     /// Get guild onboarding.
@@ -595,15 +630,15 @@ where
     /// `GET /guilds/{guild_id}/onboarding`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-onboarding>
-    pub async fn get_guild_onboarding(
+    pub fn get_guild_onboarding(
         &self,
         guild_id: GuildId,
-    ) -> Result<ApiGuildOnboarding, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildsOnboarding { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildOnboarding, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildsOnboarding { guild_id }),
+        )
     }
 
     /// Get guild widget image.
@@ -611,17 +646,20 @@ where
     /// `GET /guilds/{guild_id}/widget.png`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-widget-image>
-    pub async fn get_guild_widget_png(
+    pub fn get_guild_widget_png(
         &self,
         guild_id: GuildId,
-        query: Option<RestGetGuildWidgetPngQuery>,
-    ) -> Result<Bytes, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildWidgetPng { guild_id })
-            .query_params_opt(query.as_ref())
-            .send_raw()
-            .await
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = Bytes, Error = RestError>,
+        RestGetGuildWidgetPngQuery,
+    > {
+        send_raw(
+            self.rest
+                .request()
+                .get(Route::GetGuildWidgetPng { guild_id }),
+        )
+        .accept_query()
     }
 
     /// Get guild widget.
@@ -629,12 +667,11 @@ where
     /// `GET /guilds/{guild_id}/widget.json`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-widget>
-    pub async fn get_guild_widget(&self, guild_id: GuildId) -> Result<ApiGuildWidget, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildWidget { guild_id })
-            .send()
-            .await
+    pub fn get_guild_widget(
+        &self,
+        guild_id: GuildId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildWidget, Error = RestError>> {
+        send(self.rest.request().get(Route::GetGuildWidget { guild_id }))
     }
 
     /// Get guild vanity URL.
@@ -642,15 +679,18 @@ where
     /// `GET /guilds/{guild_id}/vanity-url`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-vanity-url>
-    pub async fn get_guild_vanity_url(
+    pub fn get_guild_vanity_url(
         &self,
         guild_id: GuildId,
-    ) -> Result<RestGetGuildVanityUrlResponse, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildVanityUrl { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = RestGetGuildVanityUrlResponse, Error = RestError>,
+    > {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildVanityUrl { guild_id }),
+        )
     }
 
     /// Get guild invites.
@@ -658,15 +698,16 @@ where
     /// `GET /guilds/{guild_id}/invites`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-invites>
-    pub async fn list_guild_invites(
+    pub fn list_guild_invites(
         &self,
         guild_id: GuildId,
-    ) -> Result<Vec<ApiInviteWithMetadata>, RestError> {
-        self.rest
-            .request()
-            .get(Route::ListGuildInvites { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiInviteWithMetadata>, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .get(Route::ListGuildInvites { guild_id }),
+        )
     }
 
     /// Add guild member.
@@ -674,18 +715,19 @@ where
     /// `PUT /guilds/{guild_id}/members/{user_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#add-guild-member>
-    pub async fn add_guild_member(
+    pub fn add_guild_member(
         &self,
         guild_id: GuildId,
         user_id: UserId,
         body: RestAddGuildMemberBody,
-    ) -> Result<Option<ApiGuildMember>, RestError> {
-        self.rest
-            .request()
-            .put(Route::AddGuildMember { guild_id, user_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Option<ApiGuildMember>, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .put(Route::AddGuildMember { guild_id, user_id })
+                .json(&body),
+        )
     }
 
     /// Remove guild member.
@@ -693,16 +735,17 @@ where
     /// `DELETE /guilds/{guild_id}/members/{user_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#remove-guild-member>
-    pub async fn delete_guild_member(
+    pub fn delete_guild_member(
         &self,
         guild_id: GuildId,
         user_id: UserId,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::DeleteGuildMember { guild_id, user_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = ApiError<B::Error>>> {
+        delete(
+            self.rest
+                .request()
+                .delete(Route::DeleteGuildMember { guild_id, user_id }),
+            self.uncache_member(guild_id, user_id),
+        )
     }
 
     /// Get guild ban.
@@ -710,16 +753,16 @@ where
     /// `GET /guilds/{guild_id}/bans/{user_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-ban>
-    pub async fn get_guild_ban(
+    pub fn get_guild_ban(
         &self,
         guild_id: GuildId,
         user_id: UserId,
-    ) -> Result<ApiBan, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetGuildBan { guild_id, user_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiBan, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildBan { guild_id, user_id }),
+        )
     }
 
     /// Get guild bans.
@@ -730,8 +773,12 @@ where
     pub fn list_guild_bans(
         &self,
         guild_id: GuildId,
-    ) -> PendingRequest<'_, RestListGuildBansQuery, Vec<ApiBan>> {
-        PendingRequest::new(self.rest.request().get(Route::ListGuildBans { guild_id }))
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = Vec<ApiBan>, Error = RestError>,
+        RestListGuildBansQuery,
+    > {
+        send(self.rest.request().get(Route::ListGuildBans { guild_id })).accept_query()
     }
 
     /// Create guild ban.
@@ -739,18 +786,18 @@ where
     /// `PUT /guilds/{guild_id}/bans/{user_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#create-guild-ban>
-    pub async fn ban_user_from_guild(
+    pub fn ban_user_from_guild(
         &self,
         guild_id: GuildId,
         user_id: UserId,
         body: RestBanUserFromGuildBody,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .put(Route::BanUserFromGuild { guild_id, user_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .put(Route::BanUserFromGuild { guild_id, user_id })
+                .json(&body),
+        )
     }
 
     /// Bulk guild ban.
@@ -758,17 +805,20 @@ where
     /// `POST /guilds/{guild_id}/bulk-ban`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#bulk-guild-ban>
-    pub async fn bulk_ban_users_from_guild(
+    pub fn bulk_ban_users_from_guild(
         &self,
         guild_id: GuildId,
         body: RestBulkBanUsersFromGuildBody,
-    ) -> Result<RestBulkBanUsersFromGuildResponse, RestError> {
-        self.rest
-            .request()
-            .post(Route::BulkBanUsersFromGuild { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = RestBulkBanUsersFromGuildResponse, Error = RestError>,
+    > {
+        send(
+            self.rest
+                .request()
+                .post(Route::BulkBanUsersFromGuild { guild_id })
+                .json(&body),
+        )
     }
 
     /// Remove guild ban.
@@ -776,16 +826,16 @@ where
     /// `DELETE /guilds/{guild_id}/bans/{user_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#remove-guild-ban>
-    pub async fn unban_user_from_guild(
+    pub fn unban_user_from_guild(
         &self,
         guild_id: GuildId,
         user_id: UserId,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::UnbanUserFromGuild { guild_id, user_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .delete(Route::UnbanUserFromGuild { guild_id, user_id }),
+        )
     }
 
     /// Get guild prune count.
@@ -796,12 +846,17 @@ where
     pub fn preview_prune_guild(
         &self,
         guild_id: GuildId,
-    ) -> PendingRequest<'_, RestPreviewPruneGuildQuery, RestPreviewPruneGuildResponse> {
-        PendingRequest::new(
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = RestPreviewPruneGuildResponse, Error = RestError>,
+        RestPreviewPruneGuildQuery,
+    > {
+        send(
             self.rest
                 .request()
                 .get(Route::PreviewPruneGuild { guild_id }),
         )
+        .accept_query()
     }
 
     /// Begin guild prune.
@@ -809,17 +864,18 @@ where
     /// `POST /guilds/{guild_id}/prune`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#begin-guild-prune>
-    pub async fn prune_guild(
+    pub fn prune_guild(
         &self,
         guild_id: GuildId,
         body: RestPruneGuildBody,
-    ) -> Result<RestPruneGuildResponse, RestError> {
-        self.rest
-            .request()
-            .post(Route::PruneGuild { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = RestPruneGuildResponse, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .post(Route::PruneGuild { guild_id })
+                .json(&body),
+        )
     }
 
     /// Get guild role member counts.
@@ -827,15 +883,18 @@ where
     /// `GET /guilds/{guild_id}/roles/member-counts`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-role-member-counts>
-    pub async fn guild_role_member_counts(
+    pub fn guild_role_member_counts(
         &self,
         guild_id: GuildId,
-    ) -> Result<RestGuildRoleMemberCountsResponse, RestError> {
-        self.rest
-            .request()
-            .get(Route::GuildRoleMemberCounts { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = RestGuildRoleMemberCountsResponse, Error = RestError>,
+    > {
+        send(
+            self.rest
+                .request()
+                .get(Route::GuildRoleMemberCounts { guild_id }),
+        )
     }
 
     /// Get guild integrations.
@@ -843,15 +902,16 @@ where
     /// `GET /guilds/{guild_id}/integrations`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#get-guild-integrations>
-    pub async fn list_guild_integrations(
+    pub fn list_guild_integrations(
         &self,
         guild_id: GuildId,
-    ) -> Result<Vec<ApiGuildIntegration>, RestError> {
-        self.rest
-            .request()
-            .get(Route::ListGuildIntegrations { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiGuildIntegration>, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .get(Route::ListGuildIntegrations { guild_id }),
+        )
     }
 
     /// Delete guild integration.
@@ -859,19 +919,15 @@ where
     /// `DELETE /guilds/{guild_id}/integrations/{integration_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#delete-guild-integration>
-    pub async fn delete_guild_integration(
+    pub fn delete_guild_integration(
         &self,
         guild_id: GuildId,
         integration_id: IntegrationId,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::DeleteGuildIntegration {
-                guild_id,
-                integration_id,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(self.rest.request().delete(Route::DeleteGuildIntegration {
+            guild_id,
+            integration_id,
+        }))
     }
 
     /// Modify guild onboarding.
@@ -879,17 +935,17 @@ where
     /// `PUT /guilds/{guild_id}/onboarding`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#modify-guild-onboarding>
-    pub async fn put_guilds_onboarding(
+    pub fn put_guilds_onboarding(
         &self,
         guild_id: GuildId,
         body: RestPutGuildsOnboardingBody,
-    ) -> Result<ApiGuildOnboarding, RestError> {
-        self.rest
-            .request()
-            .put(Route::PutGuildsOnboarding { guild_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildOnboarding, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .put(Route::PutGuildsOnboarding { guild_id })
+                .json(&body),
+        )
     }
 
     /// List active guild threads.
@@ -897,14 +953,168 @@ where
     /// `GET /guilds/{guild_id}/threads/active`
     ///
     /// See: <https://docs.discord.com/developers/resources/guild#list-active-guild-threads>
-    pub async fn get_active_guild_threads(
+    pub fn get_active_guild_threads(
         &self,
         guild_id: GuildId,
-    ) -> Result<ApiThreadList, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetActiveGuildThreads { guild_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiThreadList, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetActiveGuildThreads { guild_id }),
+        )
+    }
+
+    /// Add guild member role.
+    ///
+    /// `PUT /guilds/{guild_id}/members/{user_id}/roles/{role_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/guild#add-guild-member-role>
+    pub fn add_guild_member_role(
+        &self,
+        guild_id: GuildId,
+        user_id: UserId,
+        role_id: RoleId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(self.rest.request().put(Route::AddGuildMemberRole {
+            guild_id,
+            user_id,
+            role_id,
+        }))
+    }
+
+    /// Remove guild member role.
+    ///
+    /// `DELETE /guilds/{guild_id}/members/{user_id}/roles/{role_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/guild#remove-guild-member-role>
+    pub fn delete_guild_member_role(
+        &self,
+        guild_id: GuildId,
+        user_id: UserId,
+        role_id: RoleId,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(self.rest.request().delete(Route::DeleteGuildMemberRole {
+            guild_id,
+            user_id,
+            role_id,
+        }))
+    }
+
+    /// Get guild member permissions.
+    ///
+    /// `GET /guilds/{guild_id}/permissions/member/{user_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/guild#get-guild-member-permissions>
+    pub fn get_guild_member_permissions(
+        &self,
+        guild_id: GuildId,
+        user_id: UserId,
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = RestGetGuildMemberPermissionsResponse, Error = RestError>,
+    > {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildMemberPermissions { guild_id, user_id }),
+        )
+    }
+
+    /// Get guild role permissions.
+    ///
+    /// `GET /guilds/{guild_id}/permissions/role/{role_id}`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/guild#get-guild-role-permissions>
+    pub fn get_guild_role_permissions(
+        &self,
+        guild_id: GuildId,
+        role_id: RoleId,
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = RestGetGuildRolePermissionsResponse, Error = RestError>,
+    > {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildRolePermissions { guild_id, role_id }),
+        )
+    }
+
+    /// Modify guild incident actions.
+    ///
+    /// `PUT /guilds/{guild_id}/incident-actions`
+    ///
+    /// See: <https://docs.discord.com/developers/resources/guild#modify-guild-incident-actions>
+    pub fn update_guild_incident_actions(
+        &self,
+        guild_id: GuildId,
+        body: RestUpdateGuildIncidentActionsBody,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildIncidentsData, Error = RestError>>
+    {
+        send(
+            self.rest
+                .request()
+                .put(Route::UpdateGuildIncidentActions { guild_id })
+                .json(&body),
+        )
+    }
+
+    /// Get the Server Guide of a guild, `None` if it has none.
+    /// Not documented by Discord, so it may change at any time.
+    ///
+    /// `GET /guilds/{guild_id}/new-member-welcome`
+    pub fn get_guild_new_member_welcome(
+        &self,
+        guild_id: GuildId,
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = Option<ApiGuildNewMemberWelcome>, Error = RestError>,
+    > {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildNewMemberWelcome { guild_id }),
+        )
+    }
+
+    /// List the join requests of a guild.
+    /// Not documented by Discord, so it may change at any time.
+    ///
+    /// `GET /guilds/{guild_id}/requests`
+    pub fn get_guild_join_requests(
+        &self,
+        guild_id: GuildId,
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = RestGetGuildJoinRequestsResponse, Error = RestError>,
+        RestGetGuildJoinRequestsQuery,
+    > {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetGuildJoinRequests { guild_id }),
+        )
+        .accept_query()
+    }
+
+    /// Approve or reject a join request.
+    /// Not documented by Discord, so it may change at any time.
+    ///
+    /// `PATCH /guilds/{guild_id}/requests/{request_id}`
+    pub fn action_guild_join_request(
+        &self,
+        guild_id: GuildId,
+        request_id: JoinRequestId,
+        body: RestActionGuildJoinRequestBody,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGuildJoinRequest, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .patch(Route::ActionGuildJoinRequest {
+                    guild_id,
+                    request_id,
+                })
+                .json(&body),
+        )
     }
 }

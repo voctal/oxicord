@@ -1,6 +1,6 @@
 //! Entitlement API methods.
 
-use super::{Api, PendingRequest};
+use super::{Api, Execute, PendingRequest, send};
 use rscord_api_types::v10::{
     entitlement::{ApiEntitlement, RestCreateEntitlementBody, RestGetEntitlementsQuery},
     routes::Route,
@@ -19,19 +19,15 @@ where
     /// `GET /applications/{application_id}/entitlements/{entitlement_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/entitlement#get-entitlement>
-    pub async fn get_entitlement(
+    pub fn get_entitlement(
         &self,
         application_id: ApplicationId,
         entitlement_id: EntitlementId,
-    ) -> Result<ApiEntitlement, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetEntitlement {
-                application_id,
-                entitlement_id,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiEntitlement, Error = RestError>> {
+        send(self.rest.request().get(Route::GetEntitlement {
+            application_id,
+            entitlement_id,
+        }))
     }
 
     /// List entitlements.
@@ -42,26 +38,31 @@ where
     pub fn get_entitlements(
         &self,
         application_id: ApplicationId,
-    ) -> PendingRequest<'_, RestGetEntitlementsQuery, Vec<ApiEntitlement>> {
-        PendingRequest::new(
+    ) -> PendingRequest<
+        '_,
+        impl Execute<'_, Output = Vec<ApiEntitlement>, Error = RestError>,
+        RestGetEntitlementsQuery,
+    > {
+        send(
             self.rest
                 .request()
                 .get(Route::GetEntitlements { application_id }),
         )
+        .accept_query()
     }
 
     /// List entitlements for a user.
     ///
     /// `GET /users/@me/applications/{application_id}/entitlements`
-    pub async fn get_current_user_application_entitlements(
+    pub fn get_current_user_application_entitlements(
         &self,
         application_id: ApplicationId,
-    ) -> Result<Vec<ApiEntitlement>, RestError> {
-        self.rest
-            .request()
-            .get(Route::GetCurrentUserApplicationEntitlements { application_id })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = Vec<ApiEntitlement>, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .get(Route::GetCurrentUserApplicationEntitlements { application_id }),
+        )
     }
 
     /// Create test entitlement.
@@ -69,17 +70,17 @@ where
     /// `POST /applications/{application_id}/entitlements`
     ///
     /// See: <https://docs.discord.com/developers/resources/entitlement#create-test-entitlement>
-    pub async fn create_entitlement(
+    pub fn create_entitlement(
         &self,
         application_id: ApplicationId,
         body: RestCreateEntitlementBody,
-    ) -> Result<ApiEntitlement, RestError> {
-        self.rest
-            .request()
-            .post(Route::CreateEntitlement { application_id })
-            .json(&body)
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiEntitlement, Error = RestError>> {
+        send(
+            self.rest
+                .request()
+                .post(Route::CreateEntitlement { application_id })
+                .json(&body),
+        )
     }
 
     /// Delete test entitlement.
@@ -87,19 +88,15 @@ where
     /// `DELETE /applications/{application_id}/entitlements/{entitlement_id}`
     ///
     /// See: <https://docs.discord.com/developers/resources/entitlement#delete-test-entitlement>
-    pub async fn delete_entitlement(
+    pub fn delete_entitlement(
         &self,
         application_id: ApplicationId,
         entitlement_id: EntitlementId,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .delete(Route::DeleteEntitlement {
-                application_id,
-                entitlement_id,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(self.rest.request().delete(Route::DeleteEntitlement {
+            application_id,
+            entitlement_id,
+        }))
     }
 
     /// Consume an entitlement.
@@ -107,18 +104,14 @@ where
     /// `POST /applications/{application_id}/entitlements/{entitlement_id}/consume`
     ///
     /// See: <https://docs.discord.com/developers/resources/entitlement#consume-an-entitlement>
-    pub async fn consume_entitlement(
+    pub fn consume_entitlement(
         &self,
         application_id: ApplicationId,
         entitlement_id: EntitlementId,
-    ) -> Result<(), RestError> {
-        self.rest
-            .request()
-            .post(Route::ConsumeEntitlement {
-                application_id,
-                entitlement_id,
-            })
-            .send()
-            .await
+    ) -> PendingRequest<'_, impl Execute<'_, Output = (), Error = RestError>> {
+        send(self.rest.request().post(Route::ConsumeEntitlement {
+            application_id,
+            entitlement_id,
+        }))
     }
 }

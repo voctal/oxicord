@@ -1,4 +1,4 @@
-use super::Api;
+use super::{Api, Execute, PendingRequest, send};
 use rscord_api_types::v10::{
     gateway::{ApiGatewayBotInfo, ApiGatewayInfo},
     routes::Route,
@@ -16,8 +16,10 @@ where
     /// `GET /gateway/bot`
     ///
     /// See: <https://docs.discord.com/developers/events/gateway#get-gateway-bot>
-    pub async fn get_bot_gateway(&self) -> Result<ApiGatewayBotInfo, RestError> {
-        self.rest.request().get(Route::GetBotGateway).send().await
+    pub fn get_bot_gateway(
+        &self,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGatewayBotInfo, Error = RestError>> {
+        send(self.rest.request().get(Route::GetBotGateway))
     }
 
     /// Get gateway.
@@ -25,7 +27,9 @@ where
     /// `GET /gateway`
     ///
     /// See: <https://docs.discord.com/developers/events/gateway#get-gateway>
-    pub async fn get_gateway(&self) -> Result<ApiGatewayInfo, RestError> {
-        self.rest.request().get(Route::GetGateway).send().await
+    pub fn get_gateway(
+        &self,
+    ) -> PendingRequest<'_, impl Execute<'_, Output = ApiGatewayInfo, Error = RestError>> {
+        send(self.rest.request().get(Route::GetGateway))
     }
 }

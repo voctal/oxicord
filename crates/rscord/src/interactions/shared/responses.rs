@@ -323,7 +323,7 @@ macro_rules! command_responses {
                 .data(message);
                 self.api
                     .create_interaction_response(self.interaction.id, &self.interaction.token, body)
-                    .with_query(RestCreateInteractionResponseQuery::new().with_response(true))
+                    .query(RestCreateInteractionResponseQuery::new().with_response(true))
                     .await
                     .map_err(Into::into)
             }
