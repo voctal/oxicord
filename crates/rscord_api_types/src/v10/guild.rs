@@ -499,6 +499,8 @@ pub struct ApiGuildMember {
     /// Array of [role](https://docs.discord.com/developers/topics/permissions#role-object) object ids.
     pub roles: Vec<RoleId>,
     /// When the user joined the guild.
+    ///
+    /// Member objects retrieved from `VOICE_STATE_UPDATE` events will have `joined_at` set as `null` if the member was invited as a guest.
     #[nullable]
     pub joined_at: Option<Timestamp>,
     /// When the user started [boosting](https://support.discord.com/hc/en-us/articles/360028038352-Server-Boosting-) the guild.
@@ -521,6 +523,16 @@ pub struct ApiGuildMember {
     pub collectibles: Option<ApiCollectibles>,
 }
 
+impl ApiGuildMember {
+    /// If the member is currently timed out.
+    ///
+    /// `communication_disabled_until` can be in the past once a timeout has expired, so checking
+    /// that it is set is not enough.
+    pub fn is_communication_disabled(&self) -> bool {
+        is_in_future(self.communication_disabled_until)
+    }
+}
+
 /// A member of a guild sent without its user, and possibly without its voice state.
 ///
 /// Used by the resolved data of interactions.
@@ -537,6 +549,8 @@ pub struct ApiPartialGuildMember {
     /// Array of [role](https://docs.discord.com/developers/topics/permissions#role-object) object ids.
     pub roles: Vec<RoleId>,
     /// When the user joined the guild.
+    ///
+    /// Member objects retrieved from `VOICE_STATE_UPDATE` events will have `joined_at` set as `null` if the member was invited as a guest.
     #[nullable]
     pub joined_at: Option<Timestamp>,
     /// When the user started [boosting](https://support.discord.com/hc/en-us/articles/360028038352-Server-Boosting-) the guild.
@@ -557,6 +571,23 @@ pub struct ApiPartialGuildMember {
     pub avatar_decoration_data: Option<ApiAvatarDecorationData>,
     /// Data for the member's collectibles.
     pub collectibles: Option<ApiCollectibles>,
+}
+
+impl ApiPartialGuildMember {
+    /// If the member is currently timed out.
+    ///
+    /// Note that this is a partial guild member, so if `communication_disabled_until` is missing,
+    /// the result will be false and could be wrong.
+    ///
+    /// `communication_disabled_until` can be in the past once a timeout has expired, so checking
+    /// that it is set is not enough.
+    pub fn is_communication_disabled(&self) -> bool {
+        is_in_future(self.communication_disabled_until)
+    }
+}
+
+fn is_in_future(timestamp: Option<Timestamp>) -> bool {
+    timestamp.is_some_and(|timestamp| timestamp > Timestamp::now())
 }
 
 discord_bitflags! {
@@ -1649,6 +1680,25 @@ mod tests {
             serde_json::to_value(body).unwrap(),
             json!({ "roles": ["1"], "communication_disabled_until": null })
         );
+    }
+
+    #[test]
+    fn communication_is_disabled_only_until_the_timeout_expires() {
+        let now = Timestamp::now().as_second();
+        let past = Timestamp::from_second(now - 3600).unwrap();
+        let future = Timestamp::from_second(now + 3600).unwrap();
+
+        for (until, expected) in [(None, false), (Some(past), false), (Some(future), true)] {
+            let data = json!({
+                "roles": [], "joined_at": null, "deaf": false, "mute": false, "flags": 0,
+                "communication_disabled_until": until,
+            });
+            let member: ApiGuildMember = serde_json::from_value(data.clone()).unwrap();
+            let partial: ApiPartialGuildMember = serde_json::from_value(data).unwrap();
+
+            assert_eq!(member.is_communication_disabled(), expected);
+            assert_eq!(partial.is_communication_disabled(), expected);
+        }
     }
 
     #[test]
