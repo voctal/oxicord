@@ -1212,6 +1212,7 @@ dependencies = [
  "rscord_api_types",
  "rscord_gateway",
  "rscord_snowflake",
+ "rscord_utils",
  "serde",
  "serde_json",
  "thiserror",
@@ -1243,6 +1244,10 @@ dependencies = [
 [[package]]
 name = "rscord_formatters"
 version = "0.1.0"
+dependencies = [
+ "jiff",
+ "rscord_snowflake",
+]
 
 [[package]]
 name = "rscord_gateway"
@@ -1340,7 +1345,9 @@ name = "rscord_utils"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "rscord_api_types",
  "rscord_snowflake",
+ "thiserror",
 ]
 
 [[package]]

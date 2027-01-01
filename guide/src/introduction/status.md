@@ -1,7 +1,7 @@
 # Project status
 
 > [!WARNING]
-> Rscord is not released yet. Expect frequent breaking changes. Always pin a commit.
+> Rscord is still in development, but available on crates.io. Expect frequent breaking changes.
 
 We're targeting a full coverage of the latest API version (v10) and the latest voice API.
 
