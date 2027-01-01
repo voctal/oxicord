@@ -1,7 +1,13 @@
+import { copyFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitepress";
+import { linkPreview } from "./embed.ts";
 import { sidebarFromSummary } from "./sidebar.ts";
 
 const repository = "https://github.com/voctal/rscord";
+
+const images = new URL("../../docs/images/", import.meta.url);
 
 export default defineConfig({
     title: "Rscord",
@@ -13,11 +19,24 @@ export default defineConfig({
     cleanUrls: true,
     // TODO: remove this when the guide is finished
     ignoreDeadLinks: true,
+    transformHead: linkPreview,
+    // Link previews need a fixed URL, and imported images get a hash in their name
+    buildEnd: ({ outDir }) =>
+        copyFile(new URL("rscord-banner.webp", images), join(outDir, "banner.webp")),
+    vite: {
+        server: {
+            fs: {
+                // The logo is imported from the rscord crate, outside of the guide
+                allow: [fileURLToPath(new URL("..", import.meta.url)), fileURLToPath(images)],
+            },
+        },
+    },
     themeConfig: {
-        logo: "/ferris.png",
+        // The logo is in theme/Layout.vue, and already contains the name
+        siteTitle: false,
         nav: [
-            { text: "Guide", link: "/introduction", activeMatch: "^/(introduction|app)" },
-            { text: "Installation", link: "/setup/rust", activeMatch: "^/setup" },
+            { text: "Guide", link: "/introduction", activeMatch: "^/(?!index).+" },
+            { text: "Documentation", link: "https://docs.rs/rscord" },
             {
                 text: "Resources",
                 items: [
