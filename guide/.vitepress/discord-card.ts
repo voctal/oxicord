@@ -1,4 +1,4 @@
-import { banner, discord, repository, site } from "./links.ts";
+import { banner, cratesIo, discord, docsRs, repository, site } from "./links.ts";
 
 type Emoji = { name: string; id?: string };
 const emojis = {
@@ -89,9 +89,9 @@ const card = {
         section(
             "### Build Discord bots and apps in Rust\nGateway bots, HTTP-only apps or small scripts. Everything is typed, and split into crates you can use on their own.",
             menu(
-                menuLink(emojis.start, "Guide", undefined, "https://rscord.voctal.dev"),
-                menuLink(emojis.docs, "Docs", undefined, "https://docs.rs/rscord"),
-                menuLink(emojis.crates, "Crates", undefined, "https://crates.io/crates/rscord"),
+                menuLink(emojis.start, "Guide", undefined, site),
+                menuLink(emojis.docs, "Docs", undefined, docsRs),
+                menuLink(emojis.crates, "Crates", undefined, cratesIo),
                 menuLink(emojis.github, "GitHub", undefined, repository),
             ),
         ),

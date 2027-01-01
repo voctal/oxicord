@@ -34,6 +34,11 @@ pnpm install --prod --frozen-lockfile
 NO_UPDATE_CHECK=1 ./node_modules/.bin/serve dist -l tcp://0.0.0.0:$SERVER_PORT
 ```
 
+### Redirects
+
+`src/public/serve.json` has the redirects.
+They only work with `serve`, not with `pnpm dev` or `pnpm preview`.
+
 ## mdBook
 
 The same pages work with [mdBook](https://rust-lang.github.io/mdBook/):
