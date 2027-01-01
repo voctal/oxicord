@@ -6,7 +6,7 @@ use rscord_cache::{
     NoCacheBackend,
 };
 use rscord_collectors::Collectors;
-use rscord_gateway::{Gateway, GatewayBuilder};
+use rscord_gateway::{EventFilter, Gateway, GatewayBuilder};
 use rscord_rest::Rest;
 
 use crate::{
@@ -22,6 +22,7 @@ where
 {
     token: Option<String>,
     intents: Option<GatewayIntents>,
+    event_filter: EventFilter,
     rest: Option<Arc<Rest>>,
     gateway: Option<Gateway>,
     cache: Arc<Cache<B, M>>,
@@ -33,6 +34,7 @@ impl Default for ClientBuilder<InMemoryBackend<DefaultCacheModels>, DefaultCache
         Self {
             token: None,
             intents: None,
+            event_filter: EventFilter::ALL,
             rest: None,
             gateway: None,
             cache: Arc::new(InMemoryCache::new()),
@@ -62,6 +64,16 @@ where
     /// Sets the gateway intents.
     pub fn with_intents(mut self, intents: GatewayIntents) -> Self {
         self.intents = Some(intents);
+        self
+    }
+
+    /// Only receives these events, and the ones the cache needs to stay up to date.
+    ///
+    /// Every event is received by default. The events of the cache are the ones returned by
+    /// [`Cache::event_filter`], so you can also receive events that are not in your filter.
+    /// This applies when the client creates its own gateway.
+    pub fn with_event_filter(mut self, filter: EventFilter) -> Self {
+        self.event_filter = filter;
         self
     }
 
@@ -96,6 +108,7 @@ where
         ClientBuilder {
             token: self.token,
             intents: self.intents,
+            event_filter: self.event_filter,
             rest: self.rest,
             gateway: self.gateway,
             cache,
@@ -129,7 +142,8 @@ where
             let mut builder = GatewayBuilder::new(
                 self.token.ok_or(ClientError::MissingToken)?,
                 self.intents.unwrap_or(GatewayIntents::empty()),
-            );
+            )
+            .event_filter(self.event_filter | cache.event_filter());
             if self.with_bot_info {
                 let bot_info = api.get_bot_gateway().await?;
                 builder = builder.bot_info(&bot_info);
@@ -205,5 +219,36 @@ mod tests {
             .unwrap();
 
         let _: &Cache<NoCacheBackend> = client.cache.as_ref();
+    }
+
+    #[tokio::test]
+    async fn event_filter_includes_the_events_of_the_cache() {
+        use rscord_api_types::v10::gateway::GatewayDispatchEvent::*;
+
+        let builder = || {
+            ClientBuilder::new()
+                .with_token("token".to_owned())
+                .with_rest(Arc::new(Rest::without_token()))
+                .with_bot_info(false)
+        };
+        let filter = EventFilter::of(&[InteractionCreate]);
+
+        let client = builder().with_event_filter(filter).build().await.unwrap();
+        assert_eq!(
+            client.gateway.event_filter(),
+            filter | client.cache.event_filter()
+        );
+        assert!(client.gateway.event_filter().contains(GuildCreate));
+
+        let client = builder()
+            .with_event_filter(filter)
+            .without_cache()
+            .build()
+            .await
+            .unwrap();
+        assert_eq!(client.gateway.event_filter(), filter);
+
+        let client = builder().build().await.unwrap();
+        assert_eq!(client.gateway.event_filter(), EventFilter::ALL);
     }
 }
