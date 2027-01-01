@@ -1,5 +1,5 @@
 <div align="center">
-    <img src="https://github.com/voctal/rscord/raw/HEAD/crates/rscord/docs/images/rscord.svg" width="320" alt="Rscord">
+    <img src="https://github.com/voctal/rscord/raw/HEAD/docs/images/rscord.svg" width="320" alt="Rscord">
     <br><br>
     <p>
         <a href="https://rscord.voctal.dev">Website</a> •
@@ -51,6 +51,7 @@ Later:
 - `rscord_pagination` - Pagination helper
 - `rscord_framework` - Complex framework around Rscord
 - `rscord_rpc` - Discord RPC
+- `rscord_proxy` - HTTP proxy to share the REST rate limits between processes
 
 ## Bots using Rscord
 

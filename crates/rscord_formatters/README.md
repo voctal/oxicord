@@ -1,5 +1,5 @@
 <div align="center">
-    <img src="https://github.com/voctal/rscord/raw/HEAD/crates/rscord/docs/images/rscord.svg" width="320" alt="Rscord">
+    <img src="https://github.com/voctal/rscord/raw/HEAD/docs/images/rscord.svg" width="320" alt="Rscord">
     <br><br>
     <p>
         <a href="https://rscord.voctal.dev">Website</a> •
