@@ -1,5 +1,7 @@
 //! Guild navigation helpers (`<id:TYPE>`).
 
+use rscord_snowflake::RoleId;
+
 /// Returns the guild customization tab `<id:customize>` (Channels & Roles tab).
 ///
 /// See the [Discord Message Formatting](https://docs.discord.com/developers/reference#message-formatting) docs.
@@ -32,7 +34,7 @@ pub fn guild_linked_roles_link() -> &'static str {
 /// `<id:linked-roles:role_id>`
 ///
 /// See the [Discord Message Formatting](https://docs.discord.com/developers/reference#message-formatting) docs.
-pub fn guild_linked_role_link(role_id: u64) -> String {
+pub fn guild_linked_role_link(role_id: RoleId) -> String {
     format!("<id:linked-roles:{role_id}>")
 }
 
@@ -42,6 +44,9 @@ mod tests {
 
     #[test]
     fn linked_role_formatters() {
-        assert_eq!(guild_linked_role_link(123), "<id:linked-roles:123>");
+        assert_eq!(
+            guild_linked_role_link(RoleId::new(123)),
+            "<id:linked-roles:123>"
+        );
     }
 }

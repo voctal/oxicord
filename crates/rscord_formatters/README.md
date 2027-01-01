@@ -24,11 +24,12 @@ Formatters, helpers and escapers for Discord message formatting.
 
 ```rust
 use rscord_formatters::*;
+use rscord_snowflake::{ChannelId, UserId};
 
 let msg = format!(
     "{} welcome to {}! {}",
-    user_mention(123456789012345678),
-    channel_mention(123456789012345678),
+    user_mention(UserId::new(123456789012345678)),
+    channel_mention(ChannelId::new(123456789012345678)),
     bold("enjoy your stay"),
 );
 

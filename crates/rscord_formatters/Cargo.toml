@@ -10,3 +10,6 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+rscord_snowflake.workspace = true
+
+jiff.workspace = true
