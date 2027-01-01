@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use jiff::Timestamp;
+
 /// Display style for a Discord dynamic timestamp tag.
 ///
 /// See <https://discord.com/developers/docs/reference#message-formatting-timestamp-styles>.
@@ -50,15 +52,31 @@ impl fmt::Display for TimestampStyle {
     }
 }
 
-/// Formats a Discord timestamp from a Unix timestamp (seconds), e.g.
-/// `<t:1618922400:R>`, to display the given timestamp in the user's timezone and locale.
+/// Formats a Discord timestamp, e.g. `<t:1618922400:R>`, to display the given timestamp in the
+/// user's timezone and locale.
+///
+/// Use [`time_from_seconds`] if you have a Unix timestamp in seconds.
 ///
 /// ```
+/// use jiff::Timestamp;
 /// use rscord_formatters::{time, TimestampStyle};
-/// assert_eq!(time(1618922400, TimestampStyle::RelativeTime), "<t:1618922400:R>");
-/// assert_eq!(time(1618922400, TimestampStyle::default()), "<t:1618922400:f>");
+///
+/// let timestamp: Timestamp = "2021-04-20T12:40:00Z".parse()?;
+/// assert_eq!(time(timestamp, TimestampStyle::RelativeTime), "<t:1618922400:R>");
+/// assert_eq!(time(timestamp, TimestampStyle::default()), "<t:1618922400:f>");
+/// # Ok::<(), jiff::Error>(())
 /// ```
-pub fn time(seconds: i64, style: TimestampStyle) -> String {
+pub fn time(timestamp: Timestamp, style: TimestampStyle) -> String {
+    time_from_seconds(timestamp.as_second(), style)
+}
+
+/// Like [`time`], but from a Unix timestamp in seconds.
+///
+/// ```
+/// use rscord_formatters::{time_from_seconds, TimestampStyle};
+/// assert_eq!(time_from_seconds(1618922400, TimestampStyle::RelativeTime), "<t:1618922400:R>");
+/// ```
+pub fn time_from_seconds(seconds: i64, style: TimestampStyle) -> String {
     format!("<t:{seconds}:{style}>")
 }
 
@@ -69,11 +87,14 @@ mod tests {
     #[test]
     fn time_formatter() {
         assert_eq!(
-            time(1618922400, TimestampStyle::RelativeTime),
+            time(
+                Timestamp::from_millisecond(1618922400999).unwrap(),
+                TimestampStyle::RelativeTime
+            ),
             "<t:1618922400:R>"
         );
         assert_eq!(
-            time(1618922400, TimestampStyle::default()),
+            time_from_seconds(1618922400, TimestampStyle::default()),
             "<t:1618922400:f>"
         );
     }
