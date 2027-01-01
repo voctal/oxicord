@@ -107,6 +107,11 @@ impl ApiUser {
     pub fn is_bot(&self) -> bool {
         self.bot.is_some_and(|v| v)
     }
+
+    /// The `global_name`, or the `username` if the user has none.
+    pub fn display_name(&self) -> &str {
+        self.global_name.as_deref().unwrap_or(&self.username)
+    }
 }
 
 discord_bitflags! {
@@ -485,4 +490,23 @@ pub struct RestUpdateApplicationUserRoleConnectionBody {
     pub platform_username: Option<String>,
     /// Object mapping [application role connection metadata](https://docs.discord.com/developers/resources/application-role-connection-metadata#application-role-connection-metadata-object) keys to their `string`-ified value (max 100 characters) for the user on the platform a bot has connected.
     pub metadata: Option<HashMap<String, String>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn display_name_falls_back_to_the_username() {
+        let mut user: ApiUser = serde_json::from_value(json!({
+            "id": "1", "username": "user", "discriminator": "0", "global_name": null, "avatar": null
+        }))
+        .unwrap();
+        assert_eq!(user.display_name(), "user");
+
+        user.global_name = Some("User".into());
+        assert_eq!(user.display_name(), "User");
+    }
 }
