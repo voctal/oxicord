@@ -1,10 +1,18 @@
+use std::ops::{BitOr, BitOrAssign};
+
 use rscord_api_types::v10::{
+    auto_moderation::ApiAutoModerationRule,
     channel::ApiChannel,
     entitlement::ApiEntitlement,
     gateway::*,
     guild::{ApiGuild, ApiUnavailableGuild},
     interactions::{ApiGuildApplicationCommandPermissions, ApiInteraction},
+    scheduled_event::ApiGuildScheduledEvent,
+    soundboard::ApiSoundboardSound,
+    stage_instance::ApiStageInstance,
+    subscription::ApiSubscription,
     user::ApiUser,
+    voice::ApiVoiceState,
 };
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -197,6 +205,28 @@ pub enum GatewayDispatchData {
     VoiceChannelStatusUpdate(Box<GatewayVoiceChannelStatusUpdate>),
     VoiceServerUpdate(Box<GatewayVoiceServerUpdate>),
     WebhooksUpdate(Box<GatewayWebhooksUpdate>),
+    AutoModerationRuleCreate(Box<ApiAutoModerationRule>),
+    AutoModerationRuleUpdate(Box<ApiAutoModerationRule>),
+    AutoModerationRuleDelete(Box<ApiAutoModerationRule>),
+    AutoModerationActionExecution(Box<GatewayAutoModerationActionExecution>),
+    GuildAuditLogEntryCreate(Box<GatewayGuildAuditLogEntryCreate>),
+    GuildScheduledEventCreate(Box<ApiGuildScheduledEvent>),
+    GuildScheduledEventUpdate(Box<ApiGuildScheduledEvent>),
+    GuildScheduledEventDelete(Box<ApiGuildScheduledEvent>),
+    GuildSoundboardSoundCreate(Box<ApiSoundboardSound>),
+    GuildSoundboardSoundUpdate(Box<ApiSoundboardSound>),
+    GuildSoundboardSoundDelete(Box<GatewayGuildSoundboardSoundDelete>),
+    GuildSoundboardSoundsUpdate(Box<GatewayGuildSoundboardSounds>),
+    SoundboardSounds(Box<GatewayGuildSoundboardSounds>),
+    StageInstanceCreate(Box<ApiStageInstance>),
+    StageInstanceUpdate(Box<ApiStageInstance>),
+    StageInstanceDelete(Box<ApiStageInstance>),
+    SubscriptionCreate(Box<ApiSubscription>),
+    SubscriptionUpdate(Box<ApiSubscription>),
+    SubscriptionDelete(Box<ApiSubscription>),
+    VoiceChannelEffectSend(Box<GatewayVoiceChannelEffectSend>),
+    VoiceStateUpdate(Box<ApiVoiceState>),
+    /// An event without a type, or unknown to this version of the crate.
     Raw(Dispatch),
 }
 
@@ -381,6 +411,69 @@ impl RawGatewayEvent {
                     GatewayDispatchEvent::WebhooksUpdate => {
                         GatewayDispatchData::WebhooksUpdate(dispatch.decode()?)
                     }
+                    GatewayDispatchEvent::AutoModerationRuleCreate => {
+                        GatewayDispatchData::AutoModerationRuleCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::AutoModerationRuleUpdate => {
+                        GatewayDispatchData::AutoModerationRuleUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::AutoModerationRuleDelete => {
+                        GatewayDispatchData::AutoModerationRuleDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::AutoModerationActionExecution => {
+                        GatewayDispatchData::AutoModerationActionExecution(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildAuditLogEntryCreate => {
+                        GatewayDispatchData::GuildAuditLogEntryCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildScheduledEventCreate => {
+                        GatewayDispatchData::GuildScheduledEventCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildScheduledEventUpdate => {
+                        GatewayDispatchData::GuildScheduledEventUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildScheduledEventDelete => {
+                        GatewayDispatchData::GuildScheduledEventDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildSoundboardSoundCreate => {
+                        GatewayDispatchData::GuildSoundboardSoundCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildSoundboardSoundUpdate => {
+                        GatewayDispatchData::GuildSoundboardSoundUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildSoundboardSoundDelete => {
+                        GatewayDispatchData::GuildSoundboardSoundDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::GuildSoundboardSoundsUpdate => {
+                        GatewayDispatchData::GuildSoundboardSoundsUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::SoundboardSounds => {
+                        GatewayDispatchData::SoundboardSounds(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::StageInstanceCreate => {
+                        GatewayDispatchData::StageInstanceCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::StageInstanceUpdate => {
+                        GatewayDispatchData::StageInstanceUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::StageInstanceDelete => {
+                        GatewayDispatchData::StageInstanceDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::SubscriptionCreate => {
+                        GatewayDispatchData::SubscriptionCreate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::SubscriptionUpdate => {
+                        GatewayDispatchData::SubscriptionUpdate(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::SubscriptionDelete => {
+                        GatewayDispatchData::SubscriptionDelete(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::VoiceChannelEffectSend => {
+                        GatewayDispatchData::VoiceChannelEffectSend(dispatch.decode()?)
+                    }
+                    GatewayDispatchEvent::VoiceStateUpdate => {
+                        GatewayDispatchData::VoiceStateUpdate(dispatch.decode()?)
+                    }
                     _ => GatewayDispatchData::Raw(dispatch),
                 };
                 Ok(GatewayEvent::Dispatch(GatewayDispatch {
@@ -434,6 +527,32 @@ impl EventFilter {
     pub const fn without(self, event: GatewayDispatchEvent) -> Self {
         Self(self.0 & !(1 << event.index()))
     }
+
+    /// The events of either filter, also available as `a | b`.
+    ///
+    /// Useful to combine the events you handle with the ones something else needs, like a cache.
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    /// Whether every event of `other` is part of this filter.
+    pub const fn contains_all(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+}
+
+impl BitOr for EventFilter {
+    type Output = Self;
+
+    fn bitor(self, other: Self) -> Self {
+        self.union(other)
+    }
+}
+
+impl BitOrAssign for EventFilter {
+    fn bitor_assign(&mut self, other: Self) {
+        *self = self.union(other);
+    }
 }
 
 impl Default for EventFilter {
@@ -467,6 +586,59 @@ mod tests {
         assert!(!filter.without(Ready).contains(Ready));
         assert!(EventFilter::ALL.contains(Unknown));
         assert!(!EventFilter::NONE.contains(Ready));
+    }
+
+    #[test]
+    fn filter_union() {
+        let mut filter = EventFilter::of(&[GuildCreate]) | EventFilter::of(&[MessageCreate]);
+        assert_eq!(filter, EventFilter::of(&[MessageCreate, GuildCreate]));
+        assert!(filter.contains_all(EventFilter::of(&[GuildCreate])));
+        assert!(!filter.contains_all(EventFilter::of(&[GuildCreate, Ready])));
+
+        filter |= EventFilter::of(&[Ready]);
+        assert!(filter.contains(Ready));
+        assert_eq!(filter | EventFilter::NONE, filter);
+        assert_eq!(filter | EventFilter::ALL, EventFilter::ALL);
+    }
+
+    fn typed(name: &str, data: &str) -> GatewayDispatchData {
+        let data = RawValue::from_string(data.into()).unwrap();
+        match RawGatewayEvent::Dispatch(Dispatch::new(name, 1, data))
+            .into_typed()
+            .unwrap()
+        {
+            GatewayEvent::Dispatch(dispatch) => dispatch.data,
+            event => panic!("expected a dispatch, got {event:?}"),
+        }
+    }
+
+    #[test]
+    fn typed_dispatch_decodes_voice_states() {
+        let GatewayDispatchData::VoiceStateUpdate(state) = typed(
+            "VOICE_STATE_UPDATE",
+            r#"{"guild_id":"1","channel_id":null,"user_id":"2","session_id":"a","deaf":false,
+                "mute":false,"self_deaf":false,"self_mute":true,"self_video":false,
+                "suppress":false,"request_to_speak_timestamp":null}"#,
+        ) else {
+            panic!("expected a voice state");
+        };
+        assert_eq!(state.channel_id, None);
+        assert!(state.self_mute);
+    }
+
+    #[test]
+    fn typed_dispatch_decodes_audit_log_entries() {
+        let GatewayDispatchData::GuildAuditLogEntryCreate(event) = typed(
+            "GUILD_AUDIT_LOG_ENTRY_CREATE",
+            r#"{"guild_id":"1","id":"3","user_id":"2","target_id":"4","action_type":14,
+                "changes":[{"key":"deny","old_value":"0","new_value":"1024"}],
+                "options":{"id":"5","type":"0","role_name":"@everyone"}}"#,
+        ) else {
+            panic!("expected an audit log entry");
+        };
+        assert_eq!(event.guild_id.get(), 1);
+        assert_eq!(event.entry.options.unwrap().kind.as_deref(), Some("0"));
+        assert_eq!(event.entry.changes.unwrap()[0].key, "deny");
     }
 
     #[test]
@@ -590,7 +762,15 @@ mod tests {
             GatewayDispatchData::GuildMemberUpdate(event) if event.member.nick.as_deref() == Some("n") && event.member.roles.len() == 1
         ));
         assert!(matches!(
-            decode("AUTO_MODERATION_RULE_CREATE", r#"{"id":"1"}"#),
+            decode("AUTO_MODERATION_RULE_CREATE", r#"{"id":"1","guild_id":"2","name":"n","creator_id":"3","event_type":1,"trigger_type":3,"trigger_metadata":{},"actions":[{"type":1}],"enabled":true,"exempt_roles":[],"exempt_channels":[]}"#),
+            GatewayDispatchData::AutoModerationRuleCreate(rule) if rule.actions.len() == 1
+        ));
+        assert!(matches!(
+            decode("VOICE_STATE_UPDATE", r#"{"guild_id":"2","channel_id":null,"user_id":"1","session_id":"s","deaf":false,"mute":false,"self_deaf":false,"self_mute":false,"self_video":false,"suppress":false,"request_to_speak_timestamp":null}"#),
+            GatewayDispatchData::VoiceStateUpdate(state) if state.channel_id.is_none()
+        ));
+        assert!(matches!(
+            decode("RESUMED", r#"{"_trace":[]}"#),
             GatewayDispatchData::Raw(_)
         ));
     }

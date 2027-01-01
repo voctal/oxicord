@@ -389,7 +389,7 @@ impl Shard {
             shard: Some((self.id.number(), self.id.total())),
             presence: self.config.presence.clone(),
             intents: self.config.intents,
-            capabilities: None,
+            capabilities: Some(self.config.capabilities).filter(|value| !value.is_empty()),
         };
 
         self.send(identify.to_payload()?).await

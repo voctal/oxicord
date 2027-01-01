@@ -5,6 +5,7 @@ use crate::{BoxError, BoxFuture, ShardId};
 mod in_memory;
 
 pub use in_memory::InMemoryIdentifyQueue;
+pub(crate) use in_memory::SessionStartLimit;
 
 /// Time between two identifies of the same bucket.
 const IDENTIFY_INTERVAL: Duration = Duration::from_secs(5);
@@ -42,6 +43,10 @@ impl IdentifyRequest {
 /// Discord allows `max_concurrency` identifies every 5 seconds, tracked per
 /// [bucket](IdentifyRequest::bucket). Implement this trait to share that limit
 /// between several processes, for example with a Redis lock per bucket.
+///
+/// Discord also limits the identifies per day (1000 for most bots), and resets the token of a bot
+/// that goes over it. A queue shared between processes should count them together, see
+/// [`InMemoryIdentifyQueue::session_start_limit`] for what the default queue does.
 ///
 /// See <https://docs.discord.com/developers/events/gateway#identifying>
 ///

@@ -1,7 +1,7 @@
 use std::{fmt, ops::Range, sync::Arc, time::Duration};
 
 use rscord_api_types::v10::gateway::{
-    GatewayIdentifyConnectionProperties, GatewayIntents, GatewayUpdatePresence,
+    GatewayCapabilities, GatewayIdentifyConnectionProperties, GatewayIntents, GatewayUpdatePresence,
 };
 
 use crate::{Compression, EventFilter, IdentifyQueue, SessionStore, ShardId};
@@ -20,6 +20,7 @@ pub struct GatewayConfig {
     pub(crate) queue: Arc<dyn IdentifyQueue>,
     pub(crate) session_store: Arc<dyn SessionStore>,
     pub(crate) event_filter: EventFilter,
+    pub(crate) capabilities: GatewayCapabilities,
     pub(crate) properties: GatewayIdentifyConnectionProperties,
     pub(crate) event_buffer: usize,
     pub(crate) command_buffer: usize,

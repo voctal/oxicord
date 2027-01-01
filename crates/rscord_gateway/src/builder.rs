@@ -8,6 +8,7 @@ use rscord_api_types::v10::gateway::{
 use crate::{
     Compression, EventFilter, GATEWAY_URL, Gateway, GatewayConfig, GatewayError, IdentifyQueue,
     InMemoryIdentifyQueue, InMemorySessionStore, LIBRARY_NAME, SessionStore,
+    queue::SessionStartLimit,
 };
 
 /// A builder for [`Gateway`].
@@ -50,6 +51,7 @@ pub struct GatewayBuilder {
     shards: Range<u32>,
     total_shards: u32,
     max_concurrency: u32,
+    session_start_limit: Option<SessionStartLimit>,
     queue: Option<Arc<dyn IdentifyQueue>>,
     session_store: Option<Arc<dyn SessionStore>>,
     event_filter: EventFilter,
@@ -74,6 +76,7 @@ impl GatewayBuilder {
             shards: 0..1,
             total_shards: 1,
             max_concurrency: 1,
+            session_start_limit: None,
             queue: None,
             session_store: None,
             event_filter: EventFilter::ALL,
@@ -105,10 +108,16 @@ impl GatewayBuilder {
         self
     }
 
-    /// Uses the gateway URL, recommended number of shards and concurrency of `GET /gateway/bot`.
+    /// Uses the gateway URL, recommended number of shards, concurrency and session start limit
+    /// of `GET /gateway/bot`.
+    ///
+    /// The session start limit is how many times the bot can still identify today. Once it is
+    /// reached, the shards wait for its reset, because Discord resets the token of a bot that
+    /// goes over it. A custom [`identify_queue`](Self::identify_queue) has to do it itself.
     pub fn bot_info(mut self, info: &ApiGatewayBotInfo) -> Self {
         self.url = info.url.clone();
         self.max_concurrency = info.session_start_limit.max_concurrency;
+        self.session_start_limit = Some(SessionStartLimit::new(&info.session_start_limit));
         self.shards = 0..info.shards;
         self.total_shards = info.shards;
         self
@@ -159,6 +168,8 @@ impl GatewayBuilder {
     }
 
     /// Replaces the [`IdentifyQueue`], for example to share it between processes.
+    ///
+    /// The session start limit of [`bot_info`](Self::bot_info) is only used by the default queue.
     pub fn identify_queue(mut self, queue: impl IdentifyQueue) -> Self {
         self.queue = Some(Arc::new(queue));
         self
@@ -239,13 +250,14 @@ impl GatewayBuilder {
             presence: self.presence,
             large_threshold: self.large_threshold,
             compression: self.compression,
-            queue: self
-                .queue
-                .unwrap_or_else(|| Arc::new(InMemoryIdentifyQueue::new())),
+            queue: self.queue.unwrap_or_else(|| {
+                Arc::new(InMemoryIdentifyQueue::limited(self.session_start_limit))
+            }),
             session_store: self
                 .session_store
                 .unwrap_or_else(|| Arc::new(InMemorySessionStore::new())),
             event_filter: self.event_filter,
+            capabilities: self.capabilities,
             properties: self.properties,
             event_buffer: self.event_buffer,
             command_buffer: self.command_buffer,

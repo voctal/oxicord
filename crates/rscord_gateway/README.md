@@ -1,7 +1,16 @@
 <div align="center">
-    <img src="https://github.com/voctal/rscord/raw/HEAD/crates/rscord/docs/images/ferris.png" width="152" alt="Ferris">
-    <h1>rscord_gateway</h1>
+    <img src="https://github.com/voctal/rscord/raw/HEAD/docs/images/rscord.svg" width="320" alt="Rscord">
+    <br><br>
     <p>
+        <a href="https://rscord.voctal.dev">Website</a> •
+        <a href="https://rscord.voctal.dev/guide">Guide</a> •
+        <a href="https://docs.rs/rscord_gateway">Docs</a> •
+        <a href="https://discord.gg/aWQYDpxRmG">Discord</a>
+    </p>
+    <p>
+        <a href="https://crates.io/crates/rscord_gateway"><img src="https://img.shields.io/crates/v/rscord_gateway?logo=rust&color=F74C00" alt="crates.io version" /></a>
+        <a href="https://github.com/voctal/rscord/blob/main/Cargo.toml"><img src="https://img.shields.io/crates/msrv/rscord_gateway?logo=rust&label=MSRV&color=F74C00" alt="Minimum supported Rust version" /></a>
+        <a href="https://github.com/voctal/rscord/blob/main/LICENSE"><img src="https://img.shields.io/crates/l/rscord_gateway" alt="License" /></a>
         <a href="https://discord.gg/aWQYDpxRmG"><img src="https://img.shields.io/discord/1336303640725553213?color=5865F2&logo=discord&logoColor=white" alt="Discord server" /></a>
         <a href="https://github.com/voctal/rscord/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/voctal/rscord?logo=github&logoColor=ffffff" /></a>
     </p>
@@ -56,8 +65,8 @@ while let Some((shard_id, event)) = gateway.next().await {
 }
 ```
 
-`GUILD_CREATE` and `MESSAGE_CREATE` dispatches are decoded into their API types, as are `READY`
-and `RATE_LIMITED`. Other dispatches remain available through `GatewayDispatchData::Raw`.
+Documented dispatches are decoded into their API types. `RESUMED` and the events unknown to this version
+of the crate are available through `GatewayDispatchData::Raw`.
 Use `Gateway::next_raw` when you want to handle the original raw dispatch payload yourself.
 
 See the `examples` folder for runnable examples.
@@ -133,7 +142,7 @@ For a multi-process bot:
 - [x] Heartbeats, zombie connection detection, latency
 - [x] Reconnecting with backoff, resuming sessions
 - [x] Sharding, over many tasks or many processes
-- [x] Identify queue
+- [x] Identify queue, with the daily session start limit
 - [x] Session store
 - [x] Commands rate limit (120 per minute, per connection)
 - [x] Transport compression (zstd by default, zlib optional)
@@ -164,7 +173,9 @@ by `EventFilter` are dropped before their payload is copied.
 
 We provide in-memory implementations of `IdentifyQueue` and `SessionStore`, however for a multi-process bot, write your own implementations using something like Redis.
 
-- `IdentifyQueue` handles Discord identify limits: <https://docs.discord.com/developers/events/gateway#identifying>
+- `IdentifyQueue` handles Discord identify limits: <https://docs.discord.com/developers/events/gateway#identifying>.
+  The default queue also respects the number of identifies left today given to `bot_info`, but it only counts the ones
+  of its own process.
 - `SessionStore` keeps the session ID, resume URL and sequence number needed to resume a shard after reconnecting.
 
 ### Commands and rate limits

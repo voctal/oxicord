@@ -185,6 +185,13 @@ impl Gateway {
         )
     }
 
+    /// The configured events filter.
+    ///
+    /// Only those events will be given by [`next`](Self::next) and [`next_raw`](Self::next_raw).
+    pub fn event_filter(&self) -> EventFilter {
+        self.event_filter
+    }
+
     /// Closes every shard and waits for them to be done.
     pub async fn shutdown(mut self, mode: CloseMode) {
         self.handle.stop(mode);

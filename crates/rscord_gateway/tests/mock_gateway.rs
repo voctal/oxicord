@@ -5,12 +5,13 @@ use std::{
         Arc,
         atomic::{AtomicUsize, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use futures_util::{SinkExt, StreamExt};
 use rscord_api_types::v10::gateway::{
-    GatewayActivity, GatewayCloseCode, GatewayDispatchEvent, GatewayIntents, GatewayUpdatePresence,
+    ApiGatewayBotInfo, GatewayActivity, GatewayCapabilities, GatewayCloseCode,
+    GatewayDispatchEvent, GatewayIntents, GatewayUpdatePresence,
 };
 use rscord_api_types::v10::user::PresenceStatus;
 use rscord_gateway::{
@@ -298,6 +299,7 @@ async fn identify_carries_the_configuration() {
     let mut shard = shard(
         builder(&server, Compression::None)
             .large_threshold(100)
+            .capabilities(GatewayCapabilities::CHANNEL_OBFUSCATION)
             .presence(
                 GatewayUpdatePresence::new(PresenceStatus::Idle)
                     .with_activity(GatewayActivity::playing("tests")),
@@ -311,6 +313,7 @@ async fn identify_carries_the_configuration() {
 
         assert_eq!(identify["d"]["intents"], 513);
         assert_eq!(identify["d"]["large_threshold"], 100);
+        assert_eq!(identify["d"]["capabilities"], 1 << 15);
         assert_eq!(identify["d"]["presence"]["status"], "idle");
         assert_eq!(identify["d"]["presence"]["activities"][0]["name"], "tests");
         assert_eq!(identify["d"]["properties"]["browser"], "rscord");
@@ -715,6 +718,32 @@ async fn waits_for_the_identify_queue_while_heartbeating() {
 
     let (_, ready) = tokio::join!(script, drive);
     assert_eq!(ready.kind(), GatewayDispatchEvent::Ready);
+}
+
+#[tokio::test]
+async fn does_not_identify_over_the_session_start_limit() {
+    let server = Server::bind().await;
+    let info: ApiGatewayBotInfo = serde_json::from_value(json!({
+        "url": server.url(),
+        "shards": 1,
+        "session_start_limit": {
+            "total": 1000, "remaining": 0, "reset_after": 300, "max_concurrency": 1
+        }
+    }))
+    .unwrap();
+    let started = Instant::now();
+    let mut shard = shard(builder(&server, Compression::None).bot_info(&info));
+
+    let script = async {
+        let mut peer = server.accept().await;
+        peer.send_hello(60_000).await;
+        let identify = peer.expect_identify((0, 1)).await;
+        assert!(started.elapsed() >= Duration::from_millis(300));
+        assert!(identify["d"].get("capabilities").is_none());
+        peer.send_ready("s", &server.url()).await;
+    };
+
+    tokio::join!(script, async { next_dispatch(&mut shard).await });
 }
 
 #[tokio::test]
